@@ -28,34 +28,30 @@ jobs:
 
       - name: Collect native tools
         run: |
-          cp patches/target/ChangelogPatchParser.tool .
-          cp markdown/target/ChangelogMarkdownBuilder.tool .
-          cp archive/target/ChangelogArchiver.tool .
-          cp versioning/versioning-core/target/VersioningTool.tool .
+          cp changelog-tool/changelog-tool-core/target/ChangelogTool .
+          cp versioning/versioning-core/target/VersioningTool .
 
       - name: Make tools executable
         shell: bash
         run: |
-          chmod +x VersioningTool.tool
-          chmod +x ChangelogPatchParser.tool
-          chmod +x ChangelogMarkdownBuilder.tool
-          chmod +x ChangelogArchiver.tool
+          chmod +x VersioningTool
+          chmod +x ChangelogTool
 
       - name: Release Version Bump
         shell: bash
-        run: ./VersioningTool.tool config_changelog_tool.xml --release
+        run: ./VersioningTool changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml --release
 
       - name: Generate Changelog Patch
         shell: bash
-        run: ./ChangelogPatchParser.tool config_changelog_tool.xml
+        run: ./ChangelogTool --cumulate changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
 
       - name: Generate Changelog File
         shell: bash
-        run: ./ChangelogMarkdownBuilder.tool config_changelog_tool.xml
+        run: ./ChangelogTool --markdown changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
 
       - name: Archive Changelog Files
         shell: bash
-        run: ./ChangelogArchiver.tool config_changelog_tool.xml
+        run: ./ChangelogTool --archive changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
 
       - name: Get Version
         id: version
@@ -81,8 +77,8 @@ jobs:
         with:
           tag_name: releases/${{ steps.version.outputs.version }}
           files: |
-            Changelog*.tool
-            VersioningTool.tool
+            ChangelogTool
+            VersioningTool
           body_path: changelogs/CHANGELOG.md
           make_latest: true
           name: Release ${{ steps.version.outputs.version }}
