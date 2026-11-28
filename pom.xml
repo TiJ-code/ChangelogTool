@@ -13,10 +13,9 @@
         <module>patches</module>
         <module>markdown</module>
         <module>archive</module>
-        <module>versioning</module>
-        <module>versioning-model</module>
         <module>config-parser</module>
         <module>xml-model</module>
+        <module>versioning</module>
     </modules>
 
     <properties>
