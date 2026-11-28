@@ -5,11 +5,11 @@ import tij.changelogs.config.ConfigConstants;
 import tij.changelogs.config.ConfigSystem;
 import tij.changelogs.markdown.builder.MarkdownBuilder;
 import tij.changelogs.markdown.parser.ChangelogParser;
-import tij.changelogs.versioning.format.ConfiguredVersionFormatter;
-import tij.changelogs.versioning.resolver.VersionSourceResolver;
-import tij.changelogs.versioning.service.VersionManager;
-import tij.changelogs.versioning.source.IVersionSource;
-import tij.changelogs.versioning.source.RegexVersionSource;
+import tij.changelogs.versioning.api.FormatRenderer;
+import tij.changelogs.versioning.api.config.model.VersioningConfig;
+import tij.changelogs.versioning.api.model.VersionState;
+import tij.changelogs.versioning.core.VersioningService;
+import tij.changelogs.versioning.core.config.ConfigLoader;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -46,7 +46,7 @@ public class Main {
 
         File cumulatedFile = files.getFirst();
 
-        String version = resolveVersion(config, new File("."));
+        String version = resolveVersion(configFilePath, new File("."));
 
         cumulatedFile = renameFileToReleaseVersion(cumulatedFile, version);
 
@@ -125,17 +125,13 @@ public class Main {
         return sibling.toAbsolutePath().toFile();
     }
 
-    static String resolveVersion(Config config, File root) {
-        var formatter = new ConfiguredVersionFormatter(
-                config.versioningConfig().versionPhases()
-        );
-        List<IVersionSource> sources = config.versioningConfig().versionRules().stream()
-                .map(rule -> new RegexVersionSource(rule, formatter))
-                .map(source -> (IVersionSource) source)
-                .toList();
-        var manager = new VersionManager(
-                new VersionSourceResolver(root, sources)
-        );
-        return formatter.format(manager.resolveCurrentVersion().version());
+    static String resolveVersion(Path configPath, File root) {
+        try (var input = Files.newInputStream(configPath)) {
+            VersioningConfig versioning = ConfigLoader.loadConfig(input);
+            VersionState state = new VersioningService(root.toPath(), versioning).read();
+            return FormatRenderer.render(state, "file");
+        } catch (Exception e) {
+            throw new RuntimeException("Could not resolve project version", e);
+        }
     }
 }
