@@ -57,13 +57,13 @@ jobs:
               -o "$NAME"
           }
 
-          download_asset "ChangelogVersioning.tool"
+          download_asset "VersioningTool.tool"
           chmod +x *.tool
 
       - name: Bump
         run: |
           CONFIG=config_changelog_tool.xml
-          ./ChangelogVersioning.tool "$CONFIG" --increment ${{ github.event.inputs.bump }}
+          ./VersioningTool.tool "$CONFIG" --bump ${{ github.event.inputs.bump }}
 
       - name: Commit
         run: |
