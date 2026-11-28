@@ -1,5 +1,5 @@
 module changelogs.archive {
     requires changelogs.configParser;
-    requires changelogs.versioning;
-    requires changelogs.versioningModel;
+    requires changelogs.versioning.api;
+    requires changelogs.versioning.core;
 }

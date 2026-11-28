@@ -32,8 +32,8 @@
             <scope>compile</scope>
         </dependency>
         <dependency>
-            <groupId>tij.changelogs</groupId>
-            <artifactId>versioning</artifactId>
+            <groupId>tij.changelogs.versioning</groupId>
+            <artifactId>core</artifactId>
             <version>${parent.version}</version>
             <scope>compile</scope>
         </dependency>

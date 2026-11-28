@@ -1,7 +1,8 @@
 module changelogs.markdown {
     requires changelogs.configParser;
     requires changelogs.xmlModel;
-    requires changelogs.versioning;
+    requires changelogs.versioning.api;
+    requires changelogs.versioning.core;
     requires java.xml;
     requires java.desktop;
 }
