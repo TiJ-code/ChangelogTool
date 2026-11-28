@@ -31,19 +31,19 @@ jobs:
           cp patches/target/ChangelogPatchParser.tool .
           cp markdown/target/ChangelogMarkdownBuilder.tool .
           cp archive/target/ChangelogArchiver.tool .
-          cp versioning/target/ChangelogVersioning.tool .
+          cp versioning/versioning-core/target/VersioningTool.tool .
 
       - name: Make tools executable
         shell: bash
         run: |
-          chmod +x ChangelogVersioning.tool
+          chmod +x VersioningTool.tool
           chmod +x ChangelogPatchParser.tool
           chmod +x ChangelogMarkdownBuilder.tool
           chmod +x ChangelogArchiver.tool
 
       - name: Release Version Bump
         shell: bash
-        run: ./ChangelogVersioning.tool config_changelog_tool.xml --release
+        run: ./VersioningTool.tool config_changelog_tool.xml --release
 
       - name: Generate Changelog Patch
         shell: bash
@@ -80,7 +80,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: releases/${{ steps.version.outputs.version }}
-          files: Changelog*.tool
+          files: |
+            Changelog*.tool
+            VersioningTool.tool
           body_path: changelogs/CHANGELOG.md
           make_latest: true
           name: Release ${{ steps.version.outputs.version }}
