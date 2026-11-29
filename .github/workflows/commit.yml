@@ -2,6 +2,13 @@ name: commit.yml
 on:
   workflow_dispatch:
     inputs:
+      tool:
+        description: Which tool?
+        required: true
+        type: choice
+        options:
+          - changelog-tool
+          - versioning-tool
       bump:
         description: Bump
         required: true
@@ -23,53 +30,46 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
-      - name: Download dev-tool via GitHub API
+      - name: Download VersioningTool via GitHub API
         shell: bash
         run: |
           REPO="TiJ-code/ChangelogTool"
-          API="https://api.github.com/repos/$REPO/releases/latest"
+          API="https://api.github.com/repos/$REPO/releases?per_page=100"
+          TAG_PREFIX="versioning-tool/v"
 
           AUTH_HEADER=()
           if [ -n "${GITHUB_TOKEN:-}" ]; then
             AUTH_HEADER=(-H "Authorization: Bearer $GITHUB_TOKEN")
           fi
 
-          echo "Fetching release metadata for tag: $TAG"
+          echo "Fetching the latest VersioningTool release"
 
           JSON=$(curl -sSL "${AUTH_HEADER[@]}" "$API")
-
-          download_asset () {
-            local NAME="$1"
-
-            ID=$(echo "$JSON" | jq -r ".assets[] | select(.name==\"$NAME\") | .id")
-
-            if [ -z "$ID" ] || [ "$ID" = "null" ]; then
-              echo "Asset not found: $NAME"
-              exit 1
-            fi
-
-            echo "Downloading $NAME (asset id: $ID)"
-
-            curl -sSL \
-              "${AUTH_HEADER[@]}" \
-              -H "Accept: application/octet-stream" \
-              "https://api.github.com/repos/$REPO/releases/assets/$ID" \
-              -o "$NAME"
-          }
-
-          download_asset "VersioningTool.tool"
-          chmod +x *.tool
+          RELEASE=$(echo "$JSON" | jq -c --arg prefix "$TAG_PREFIX" \
+            '[.[] | select(.tag_name | startswith($prefix))] | sort_by(.published_at) | last')
+          ID=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="VersioningTool") | .id')
+          if [ -z "$ID" ] || [ "$ID" = "null" ]; then
+            echo "VersioningTool asset not found for the latest $TAG_PREFIX release"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/toolbox-binaries"
+          curl -sSL "${AUTH_HEADER[@]}" \
+            -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/$REPO/releases/assets/$ID" \
+            -o "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+          chmod +x "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
 
       - name: Bump
+        working-directory: ${{ inputs.tool }}
         run: |
-          CONFIG=config_changelog_tool.xml
-          ./VersioningTool.tool "$CONFIG" --bump ${{ github.event.inputs.bump }}
+          "$RUNNER_TEMP/toolbox-binaries/VersioningTool" versioning_config.xml \
+            --bump ${{ inputs.bump }}
 
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           
-          git add .
-          git commit -m "[ACTION] prepare next phase"
+          git add "${{ inputs.tool }}"
+          git commit -m "[ACTION] prepare next '${{ inputs.tool }}' development iteration"
           git push origin ${{ github.ref_name }}

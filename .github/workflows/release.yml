@@ -1,6 +1,14 @@
 name: Release
 on:
   workflow_dispatch:
+    inputs:
+      tool:
+        description: Which tool?
+        required: true
+        type: choice
+        options:
+          - changelog-tool
+          - versioning-tool
 
 jobs:
   build:
@@ -24,62 +32,112 @@ jobs:
 
       - name: Build JARs
         shell: bash
-        run: mvn -B clean package
+        run: mvn -B -pl "${{ inputs.tool }}" -am clean package
 
       - name: Collect native tools
         run: |
-          cp changelog-tool/changelog-tool-core/target/ChangelogTool .
-          cp versioning/versioning-core/target/VersioningTool .
+          mkdir -p "$RUNNER_TEMP/toolbox-binaries"
+          if [ "${{ inputs.tool }}" = "changelog-tool" ]; then
+            cp changelog-tool/changelog-tool-core/target/ChangelogTool \
+              "$RUNNER_TEMP/toolbox-binaries/ChangelogTool"
+          else
+            cp versioning-tool/versioning-tool-core/target/VersioningTool \
+              "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+          fi
+
+      - name: Download companion tool from its latest release
+        shell: bash
+        run: |
+          REPO="TiJ-code/ChangelogTool"
+          API="https://api.github.com/repos/$REPO/releases?per_page=100"
+          if [ "${{ inputs.tool }}" = "changelog-tool" ]; then
+            COMPANION="VersioningTool"
+            TAG_PREFIX="versioning-tool/v"
+          else
+            COMPANION="ChangelogTool"
+            TAG_PREFIX="changelog-tool/v"
+          fi
+
+          AUTH_HEADER=()
+          if [ -n "${GITHUB_TOKEN:-}" ]; then
+            AUTH_HEADER=(-H "Authorization: Bearer $GITHUB_TOKEN")
+          fi
+
+          JSON=$(curl -fsSL "${AUTH_HEADER[@]}" "$API")
+          RELEASE=$(echo "$JSON" | jq -c --arg prefix "$TAG_PREFIX" \
+            '[.[] | select(.tag_name | startswith($prefix))] | sort_by(.published_at) | last')
+          ID=$(echo "$RELEASE" | jq -r --arg name "$COMPANION" \
+            '.assets[] | select(.name == $name) | .id')
+          if [ -z "$ID" ] || [ "$ID" = "null" ]; then
+            echo "Could not find $COMPANION in the latest $TAG_PREFIX release"
+            exit 1
+          fi
+
+          curl -fsSL "${AUTH_HEADER[@]}" \
+            -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/$REPO/releases/assets/$ID" \
+            -o "$RUNNER_TEMP/toolbox-binaries/$COMPANION"
 
       - name: Make tools executable
         shell: bash
         run: |
-          chmod +x VersioningTool
-          chmod +x ChangelogTool
+          chmod +x "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+          chmod +x "$RUNNER_TEMP/toolbox-binaries/ChangelogTool"
 
       - name: Release Version Bump
         shell: bash
-        run: ./VersioningTool changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml --release
-
-      - name: Generate Changelog Patch
-        shell: bash
-        run: ./ChangelogTool --cumulate changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
-
-      - name: Generate Changelog File
-        shell: bash
-        run: ./ChangelogTool --markdown changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
-
-      - name: Archive Changelog Files
-        shell: bash
-        run: ./ChangelogTool --archive changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
+        working-directory: ${{ inputs.tool }}
+        run: "$RUNNER_TEMP/toolbox-binaries/VersioningTool versioning_config.xml --release"
 
       - name: Get Version
         id: version
         shell: bash
+        working-directory: ${{ inputs.tool }}
         run: |
-          VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
-          
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          CONFIG=versioning_config.xml
+          TOOL_VERSION="$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+          echo "phase=$("$TOOL_VERSION" "$CONFIG" --string phase)" >> "$GITHUB_OUTPUT"
+          echo "numeric_version=$("$TOOL_VERSION" "$CONFIG" --string numeric-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Changelog Patch
+        shell: bash
+        working-directory: ${{ inputs.tool }}
+        run: "$RUNNER_TEMP/toolbox-binaries/ChangelogTool --cumulate changelog_config.xml"
+
+      - name: Generate Changelog File
+        shell: bash
+        working-directory: ${{ inputs.tool }}
+        run: "$RUNNER_TEMP/toolbox-binaries/ChangelogTool --markdown changelog_config.xml \
+          --phase="${{ steps.version.outputs.phase }}" \
+          --numeric-version="${{ steps.version.outputs.numeric_version }}"
+
+      - name: Archive Changelog Files
+        shell: bash
+        working-directory: ${{ inputs.tool }}
+        run: "$RUNNER_TEMP/toolbox-binaries/ChangelogTool --archive changelog_config.xml \
+          --phase="${{ steps.version.outputs.phase }}" \
+          --numeric-version="${{ steps.version.outputs.numeric_version }}"
 
       - name: Commit
         shell: bash
         run: |
+          TOOL="${{ inputs.tool }}"
+          VERSION="${{ steps.version.outputs.numeric_version }}"
+          TAG="$TOOL/v$VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add .
-          git commit -m "[ACTION] Release ${{ steps.version.outputs.version }}"
-          git tag "releases/${{ steps.version.outputs.version }}"
-          git push
+          git add "$TOOL"
+          git commit -m "[ACTION] Release $TOOL $VERSION"
+          git tag "$TAG"
+          git push origin HEAD "$TAG"
 
       - name: release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: releases/${{ steps.version.outputs.version }}
-          files: |
-            ChangelogTool
-            VersioningTool
-          body_path: changelogs/CHANGELOG.md
-          make_latest: true
-          name: Release ${{ steps.version.outputs.version }}
+          tag_name: ${{ inputs.tool }}/v${{ steps.version.outputs.numeric_version }}
+          files: ${{ runner.temp }}/toolbox-binaries/${{ inputs.tool == 'changelog-tool' && 'ChangelogTool' || 'VersioningTool' }}
+          body_path: ${{ inputs.tool }}/changelogs/CHANGELOG.md
+          make_latest: false
+          name: ${{ inputs.tool }} v${{ steps.version.outputs.numeric_version }}
           generate_release_notes: true
