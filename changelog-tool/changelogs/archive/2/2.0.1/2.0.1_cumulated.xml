@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<changelog>
+    <topic name="default">
+        <component ref="archive">
+            <category name="fixes">
+                <entry>Fixed archive output so every release is stored in its own version-specific directory below the configured hierarchy.</entry>
+            </category>
+        </component>
+        <component ref="config-parser">
+            <category name="removals">
+                <entry>Removed obsolete versioning configuration parsing from ChangelogTool.</entry>
+            </category>
+        </component>
+    </topic>
+</changelog>
