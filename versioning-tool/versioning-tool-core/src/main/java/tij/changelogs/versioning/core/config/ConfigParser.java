@@ -147,10 +147,31 @@ public class ConfigParser {
                 rootFile = filename.getAttribute("root").trim();
             }
             String filenameRegex = requiredAttribute(filename, "regex");
-            String versionRegex = requiredAttribute(version, "regex");
+
+            String versionRegex = version.hasAttribute("regex")
+                    ? version.getAttribute("regex")
+                    : null;
+
+            String xpath = version.hasAttribute("xpath")
+                    ? version.getAttribute("xpath")
+                    : null;
+
+            boolean hasRegex = versionRegex != null && !versionRegex.isBlank();
+            boolean hasXPath = xpath != null && !xpath.isBlank();
+            if (hasRegex == hasXPath) {
+                throw new ConfigParseException(
+                        "Version rule '" + name
+                                + "' must define exactly one of 'regex' or 'xpath'");
+            }
+
             try {
-                rules.add(new VersioningRule(name, filenameRegex, versionRegex,
-                        rootFile.isEmpty() ? null : rootFile));
+                rules.add(new VersioningRule(
+                        name,
+                        filenameRegex,
+                        versionRegex,
+                        xpath,
+                        rootFile.isEmpty() ? null : rootFile
+                ));
             } catch (RuntimeException e) {
                 throw new ConfigParseException("Invalid regular expression in rule '" + name + "'", e);
             }
