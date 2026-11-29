@@ -1,5 +1,8 @@
 package tij.changelogs.versioning.core;
 
+import org.w3c.dom.Document;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 import tij.changelogs.versioning.api.VersioningException;
 import tij.changelogs.versioning.api.VersioningOperations;
 import tij.changelogs.versioning.api.FormatRenderer;
@@ -9,7 +12,14 @@ import tij.changelogs.versioning.api.config.model.VersioningRule;
 import tij.changelogs.versioning.api.model.NumericVersion;
 import tij.changelogs.versioning.api.model.VersionState;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.xpath.XPath;
+import javax.xml.xpath.XPathConstants;
+import javax.xml.xpath.XPathExpressionException;
+import javax.xml.xpath.XPathFactory;
 import java.io.IOException;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,12 +42,7 @@ public final class VersioningService implements VersioningOperations {
                 continue;
             }
             Path source = sourceFile(rule, files);
-            String contents = Files.readString(source, StandardCharsets.UTF_8);
-            Matcher matcher = rule.versionRegex().matcher(contents);
-            if (!matcher.find() || matcher.groupCount() < 1) {
-                throw new VersioningException("Version regex '" + rule.name() + "' did not match " + source);
-            }
-            return parseState(matcher.group(1));
+            return parseState(readVersion(rule, source));
         }
         throw new VersioningException("No configured versioning rule matches a file in " + projectDirectory);
     }
@@ -148,6 +153,60 @@ public final class VersioningService implements VersioningOperations {
                 .findFirst()
                 .orElseThrow(() -> new VersioningException("Root file '" + rule.rootFile()
                         + "' is not among files matched by rule '" + rule.name() + "'"));
+    }
+
+    private String readVersion(VersioningRule rule, Path source) throws IOException, VersioningException {
+        String value;
+
+        if (rule.useXPath()) {
+            value = readVersionWithXPath(rule, source);
+        } else {
+            value = readVersionWithRegex(rule, source);
+        }
+
+        if (value == null || value.isBlank()) {
+            throw new VersioningException(
+                    "Versioning rule '" + rule.name() + "' did not produce a version for " + source
+            );
+        }
+
+        return value;
+    }
+
+    private String readVersionWithRegex(VersioningRule rule, Path source) throws IOException, VersioningException {
+        String contents = Files.readString(source, StandardCharsets.UTF_8);
+
+        Matcher matcher = rule.versionRegex().matcher(contents);
+        if (!matcher.find() || matcher.groupCount() < 1) {
+            throw new VersioningException(
+                    "Version regex '" + rule.name() + "' did not match " + source
+            );
+        }
+
+        return matcher.group(1);
+    }
+
+    private String readVersionWithXPath(VersioningRule rule, Path source) throws IOException, VersioningException {
+        String contents = Files.readString(source, StandardCharsets.UTF_8);
+
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
+
+            Document document = factory
+                    .newDocumentBuilder()
+                    .parse(new InputSource(new StringReader(contents)));
+
+            XPath xpath = XPathFactory
+                    .newInstance()
+                    .newXPath();
+
+            return xpath.evaluate(rule.xPath(), document, XPathConstants.STRING).toString();
+        } catch (ParserConfigurationException | SAXException | XPathExpressionException ex) {
+            throw new VersioningException(
+                    "XPath '" + rule.xPath() + "' did not match " + source
+            );
+        }
     }
 
     private String relative(Path path) {

@@ -25,15 +25,25 @@
     <xs:complexType name="RuleType">
         <xs:sequence>
             <xs:element name="filename" type="RegexType"/>
-            <xs:element name="version" type="RegexType"/>
+            <xs:element name="version" type="VersionType"/>
         </xs:sequence>
         <xs:attribute name="name" type="xs:string" use="required"/>
         <xs:attribute name="root" type="xs:string" use="optional"/>
     </xs:complexType>
 
+    <xs:complexType name="VersionType">
+        <xs:attribute name="regex" type="xs:string" use="optional"/>
+        <xs:attribute name="xpath" type="xs:string" use="optional"/>
+    </xs:complexType>
+
     <xs:complexType name="RegexType">
         <xs:attribute name="regex" type="xs:string" use="required"/>
         <xs:attribute name="root" type="xs:string" use="optional"/>
+    </xs:complexType>
+
+    <xs:complexType name="VersionType">
+        <xs:attribute name="regex" type="xs:string" use="optional"/>
+        <xs:attribute name="xpath" type="xs:string" use="optional"/>
     </xs:complexType>
 
     <xs:complexType name="PhasesType">
