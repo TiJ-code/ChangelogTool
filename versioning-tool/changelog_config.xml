@@ -2,8 +2,12 @@
 <config version="1">
     <versioning>
         <rule name="maven">
-            <filename regex=".*/?pom\.xml"/>
-            <version regex="&lt;version&gt;([^&lt;]+)&lt;/version&gt;"/>
+            <filename regex="^pom\.xml$"/>
+            <version regex="&lt;artifactId&gt;versioning-tool&lt;/artifactId&gt;\s*&lt;version&gt;([^&lt;]+)&lt;/version&gt;"/>
+        </rule>
+        <rule name="maven-child">
+            <filename regex=".*/pom\.xml"/>
+            <version regex="(?s)&lt;parent&gt;.*?&lt;artifactId&gt;versioning-tool&lt;/artifactId&gt;\s*&lt;version&gt;([^&lt;]+)&lt;/version&gt;"/>
         </rule>
         <phases initial="release" release="release">
             <phase name="release">
