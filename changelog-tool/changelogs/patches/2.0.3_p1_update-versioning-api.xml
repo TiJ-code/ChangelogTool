@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="archive">
+            <category name="refactorings">
+                <entry>versioning-tool-api version to v2.1.2</entry>
+            </category>
+        </component>
+        <component ref="markdown">
+            <category name="refactorings">
+                <entry>versioning-tool-api version to v2.1.2</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
