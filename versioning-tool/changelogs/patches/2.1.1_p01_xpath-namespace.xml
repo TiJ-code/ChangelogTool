@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="core">
+            <category name="fixes">
+                <entry>XPath evaluation for Maven POM files by handling their default XML namespace correctly.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
