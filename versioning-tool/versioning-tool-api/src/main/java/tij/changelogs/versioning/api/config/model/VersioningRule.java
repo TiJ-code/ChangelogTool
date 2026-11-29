@@ -7,6 +7,8 @@ public record VersioningRule(
         Pattern filenameRegex,
         Pattern versionRegex,
         String xPath,
+        String xPathPrefix,
+        String xPathUri,
         String rootFile
 ) {
     public VersioningRule {
@@ -24,12 +26,16 @@ public record VersioningRule(
             String filenameRegex,
             String versionRegex,
             String xpath,
+            String xPathPrefix,
+            String xPathUri,
             String rootFile) {
         this(
                 name,
                 Pattern.compile(filenameRegex),
                 versionRegex == null ? null : Pattern.compile(versionRegex),
                 xpath,
+                xPathPrefix,
+                xPathUri,
                 rootFile
         );
     }

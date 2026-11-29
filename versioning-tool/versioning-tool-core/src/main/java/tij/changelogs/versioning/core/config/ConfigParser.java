@@ -164,12 +164,22 @@ public class ConfigParser {
                                 + "' must define exactly one of 'regex' or 'xpath'");
             }
 
+            String xpathPrefix = version.hasAttribute("xpath.prefix")
+                    ? version.getAttribute("xpath.prefix")
+                    : null;
+
+            String xpathUri = version.hasAttribute("xpath.uri")
+                    ? version.getAttribute("xpath.uri")
+                    : null;
+
             try {
                 rules.add(new VersioningRule(
                         name,
                         filenameRegex,
                         versionRegex,
                         xpath,
+                        xpathPrefix,
+                        xpathUri,
                         rootFile.isEmpty() ? null : rootFile
                 ));
             } catch (RuntimeException e) {

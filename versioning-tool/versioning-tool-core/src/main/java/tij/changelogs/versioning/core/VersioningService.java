@@ -13,18 +13,14 @@ import tij.changelogs.versioning.api.config.model.VersioningRule;
 import tij.changelogs.versioning.api.model.NumericVersion;
 import tij.changelogs.versioning.api.model.VersionState;
 
+import javax.xml.XMLConstants;
+import javax.xml.namespace.NamespaceContext;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerException;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -42,6 +38,7 @@ public final class VersioningService implements VersioningOperations {
         this.config = config;
     }
 
+    @Override
     public VersionState read() throws IOException, VersioningException {
         for (VersioningRule rule : config.rules()) {
             List<Path> files = matchingFiles(rule);
@@ -54,6 +51,7 @@ public final class VersioningService implements VersioningOperations {
         throw new VersioningException("No configured versioning rule matches a file in " + projectDirectory);
     }
 
+    @Override
     public void write(VersionState state) throws IOException, VersioningException {
         boolean updated = false;
         for (VersioningRule rule : config.rules()) {
@@ -79,6 +77,7 @@ public final class VersioningService implements VersioningOperations {
         }
     }
 
+    @Override
     public VersionState bump(String component) throws IOException, VersioningException {
         VersionState current = read();
         VersionState result = new VersionState(current.phase(), current.numeric().bump(component), true);
@@ -86,6 +85,7 @@ public final class VersioningService implements VersioningOperations {
         return result;
     }
 
+    @Override
     public VersionState release() throws IOException, VersioningException {
         VersionState current = read();
         VersionState result = new VersionState(current.phase(), current.numeric(), false);
@@ -93,6 +93,7 @@ public final class VersioningService implements VersioningOperations {
         return result;
     }
 
+    @Override
     public VersionState set(String phaseId, NumericVersion version, boolean snapshot)
             throws IOException, VersioningException {
         PhaseModel phase = config.getPhase(phaseId);
@@ -104,6 +105,7 @@ public final class VersioningService implements VersioningOperations {
         return result;
     }
 
+    @Override
     public VersionState phase(String target, boolean force) throws IOException, VersioningException {
         VersionState current = read();
         String phaseId = "next".equals(target) ? current.phase().nextPhaseId() : target;
@@ -197,54 +199,165 @@ public final class VersioningService implements VersioningOperations {
         return matcher.group(1);
     }
 
-    private String readVersionWithXPath(VersioningRule rule, Path source) throws IOException, VersioningException {
+    private String readVersionWithXPath(VersioningRule rule, Path source)
+            throws IOException, VersioningException {
+
         String contents = Files.readString(source, StandardCharsets.UTF_8);
 
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(false);
+            factory.setNamespaceAware(rule.xPathPrefix() != null);
 
             Document document = factory
                     .newDocumentBuilder()
                     .parse(new InputSource(new StringReader(contents)));
 
-            XPath xpath = XPathFactory
-                    .newInstance()
-                    .newXPath();
+            XPath xpath = createXPath(rule);
 
-            return xpath.evaluate(rule.xPath(), document, XPathConstants.STRING).toString();
+            Node node = (Node) xpath.evaluate(
+                    rule.xPath(),
+                    document,
+                    XPathConstants.NODE
+            );
+
+            return node == null ? null : node.getTextContent();
+
         } catch (ParserConfigurationException | SAXException | XPathExpressionException ex) {
             throw new VersioningException(
-                    "XPath '" + rule.xPath() + "' did not match " + source
+                    "XPath '" + rule.xPath() + "' could not be evaluated for " + source
+                            + ": " + ex.getMessage(),
+                    ex
             );
         }
     }
 
-    private boolean writeVersionWithXPath(VersioningRule rule, Path source, String value)
-                throws IOException, VersioningException {
-            String contents = Files.readString(source, StandardCharsets.UTF_8);
+    private boolean writeVersionWithXPath(
+            VersioningRule rule,
+            Path source,
+            String value
+    ) throws IOException, VersioningException {
 
-            try {
-                DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-                factory.setNamespaceAware(false);
-                Document document = factory.newDocumentBuilder()
-                        .parse(new InputSource(new StringReader(contents)));
-                XPath xpath = XPathFactory.newInstance().newXPath();
-                Node node = (Node) xpath.evaluate(rule.xPath(), document, XPathConstants.NODE);
-                if (node == null) {
-                    return false;
-                }
-                node.setTextContent(value);
+        String contents = Files.readString(source, StandardCharsets.UTF_8);
 
-                Transformer transformer = TransformerFactory.newInstance().newTransformer();
-                transformer.setOutputProperty(OutputKeys.INDENT, "yes");
-                transformer.transform(new DOMSource(document), new StreamResult(source.toFile()));
-                return true;
-            } catch (ParserConfigurationException | SAXException | XPathExpressionException | TransformerException ex) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(rule.xPathPrefix() != null);
+
+            Document document = factory
+                    .newDocumentBuilder()
+                    .parse(new InputSource(new StringReader(contents)));
+
+            XPath xpath = createXPath(rule);
+
+            Node node = (Node) xpath.evaluate(
+                    rule.xPath(),
+                    document,
+                    XPathConstants.NODE
+            );
+
+            if (node == null) {
                 throw new VersioningException(
-                        "XPath '" + rule.xPath() + "' could not update " + source
+                        "XPath '" + rule.xPath() +
+                                "' did not match a node in " + source
                 );
             }
+
+            String currentValue = node.getTextContent();
+
+            if (currentValue == null || currentValue.isEmpty()) {
+                throw new VersioningException(
+                        "XPath '" + rule.xPath() +
+                                "' selected an empty node in " + source
+                );
+            }
+
+            int start = contents.indexOf(currentValue);
+
+            if (start < 0) {
+                throw new VersioningException(
+                        "Could not locate selected node content in " + source
+                );
+            }
+
+            String updatedContents =
+                    contents.substring(0, start)
+                            + value
+                            + contents.substring(start + currentValue.length());
+
+            Files.writeString(
+                    source,
+                    updatedContents,
+                    StandardCharsets.UTF_8
+            );
+
+            return true;
+
+        } catch (ParserConfigurationException | SAXException | XPathExpressionException ex) {
+            throw new VersioningException(
+                    "XPath '" + rule.xPath() +
+                            "' could not select a node in " + source,
+                    ex
+            );
+        }
+    }
+
+    private XPath createXPath(VersioningRule rule) throws VersioningException {
+        XPath xpath = XPathFactory
+                .newDefaultInstance()
+                .newXPath();
+
+        String prefix = rule.xPathPrefix();
+        String uri = rule.xPathUri();
+
+        if (prefix == null && uri == null) {
+            return xpath;
+        }
+
+        if (prefix == null || uri == null) {
+            throw new VersioningException(
+                    "XPath namespace configuration for rule '" + rule.name()
+                            + "' requires both xpath.prefix and xpath.uri"
+            );
+        }
+
+        if (prefix.isBlank()) {
+            throw new VersioningException(
+                    "XPath namespace prefix for rule '" + rule.name() + "' must not be blank"
+            );
+        }
+
+        if (uri.isBlank()) {
+            throw new VersioningException(
+                    "XPath namespace URI for rule '" + rule.name() + "' must not be blank"
+            );
+        }
+
+        xpath.setNamespaceContext(new NamespaceContext() {
+            @Override
+            public String getNamespaceURI(String requestedPrefix) {
+                if (requestedPrefix == null) {
+                    return XMLConstants.NULL_NS_URI;
+                }
+
+                return prefix.equals(requestedPrefix)
+                        ? uri
+                        : XMLConstants.NULL_NS_URI;
+            }
+
+            @Override
+            public String getPrefix(String namespaceURI) {
+                return uri.equals(namespaceURI) ? prefix : null;
+            }
+
+            @Override
+            public java.util.Iterator<String> getPrefixes(String namespaceURI) {
+                return uri.equals(namespaceURI)
+                        ? List.of(prefix).iterator()
+                        : List.<String>of().iterator();
+            }
+        });
+
+        return xpath;
     }
 
     private String relative(Path path) {

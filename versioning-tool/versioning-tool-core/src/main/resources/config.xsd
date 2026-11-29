@@ -34,6 +34,8 @@
     <xs:complexType name="VersionType">
         <xs:attribute name="regex" type="xs:string" use="optional"/>
         <xs:attribute name="xpath" type="xs:string" use="optional"/>
+        <xs:attribute name="xpath.prefix" type="xs:string" use="optional"/>
+        <xs:attribute name="xpath.uri" type="xs:string" use="optional"/>
     </xs:complexType>
 
     <xs:complexType name="RegexType">
