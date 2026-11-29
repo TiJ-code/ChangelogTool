@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <changelog>
-    <topic name="default"/>
+    <topic name="default">
+        <component ref="core">
+            <category name="fixes">
+                <entry>Fixed duplicate VersionType definitions in the configuration schema.</entry>
+                <entry>Enforced exactly one version lookup attribute between regex and xpath.</entry>
+            </category>
+            <category name="additions">
+                <entry>Added XPath-based version lookup configuration for Maven POM files.</entry>
+            </category>
+        </component>
+    </topic>
 </changelog>
