@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="archive">
+            <category name="additions">
+                <entry>Added independent per-tool release workflows and tags.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>

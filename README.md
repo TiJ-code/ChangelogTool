@@ -22,8 +22,8 @@ mvn clean test
 The native executables are built by the two executable core modules:
 
 ```text
-changelog-tool/changelog-tool-core/target/ChangelogTool.tool
-versioning-tool/versioning-tool-core/target/VersioningTool.tool
+changelog-tool/changelog-tool-core/target/ChangelogTool
+versioning-tool/versioning-tool-core/target/VersioningTool
 ```
 
 Both tools receive configuration-driven behavior, so project-specific version

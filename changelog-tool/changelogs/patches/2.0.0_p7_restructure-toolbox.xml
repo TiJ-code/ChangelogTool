@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="xml-model">
+            <category name="refactorings">
+                <entry>Restructured the toolbox modules and shared XML model layout.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>

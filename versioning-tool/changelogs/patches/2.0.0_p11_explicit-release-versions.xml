@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="api">
+            <category name="additions">
+                <entry>Exposed explicit numeric version and phase values for consumers.</entry>
+            </category>
+        </component>
+        <component ref="core">
+            <category name="additions">
+                <entry>Added CLI version component output for release automation.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
