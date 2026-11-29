@@ -60,9 +60,18 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/toolbox-binaries"
           if [ -z "$ID" ] || [ "$ID" = "null" ]; then
-            echo "No previous VersioningTool release found; building it from this checkout"
-            mvn -B -pl versioning-tool/versioning-tool-core -am clean package
-            cp versioning-tool/versioning-tool-core/target/VersioningTool \
+            echo "No previous VersioningTool release found; building it from the latest versioning-tool tag"
+            git fetch --tags --force origin
+            SOURCE_TAG=$(git tag --list 'versioning-tool/v*' --sort=-v:refname | head -n 1)
+            if [ -z "$SOURCE_TAG" ]; then
+              echo "No versioning-tool release tag found" >&2
+              exit 1
+            fi
+            SOURCE_DIR="$RUNNER_TEMP/versioning-tool-source"
+            git worktree add --detach "$SOURCE_DIR" "$SOURCE_TAG"
+            mvn -B -f "$SOURCE_DIR/pom.xml" \
+              -pl versioning-tool/versioning-tool-core -am clean package
+            cp "$SOURCE_DIR/versioning-tool/versioning-tool-core/target/VersioningTool" \
               "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
           else
             curl -sSL "${AUTH_HEADER[@]}" \
