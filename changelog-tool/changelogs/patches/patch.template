@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy this file to a new *.xml file before editing it. -->
+<patch version="1">
+    <topic name="default">
+        <component ref="patches">
+            <category name="additions">
+                <entry>Describe the user-visible change.</entry>
+            </category>
+            <category name="refactorings">
+                <entry>Describe an internal restructuring, if applicable.</entry>
+            </category>
+            <category name="fixes">
+                <entry>Describe the bug fix, if applicable.</entry>
+            </category>
+            <category name="removals">
+                <entry>Describe the removed behavior, if applicable.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
