@@ -30,6 +30,13 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
+      - name: Setup GraalVM
+        uses: actions/setup-java@v4
+        with:
+          distribution: graalvm
+          java-version: 25
+          cache: maven
+
       - name: Download VersioningTool via GitHub API
         shell: bash
         run: |
@@ -47,16 +54,22 @@ jobs:
           JSON=$(curl -sSL "${AUTH_HEADER[@]}" "$API")
           RELEASE=$(echo "$JSON" | jq -c --arg prefix "$TAG_PREFIX" \
             '[.[] | select(.tag_name | startswith($prefix))] | sort_by(.published_at) | last')
-          ID=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="VersioningTool") | .id')
-          if [ -z "$ID" ] || [ "$ID" = "null" ]; then
-            echo "VersioningTool asset not found for the latest $TAG_PREFIX release"
-            exit 1
+          ID=""
+          if [ -n "$RELEASE" ] && [ "$RELEASE" != "null" ]; then
+            ID=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="VersioningTool") | .id')
           fi
           mkdir -p "$RUNNER_TEMP/toolbox-binaries"
-          curl -sSL "${AUTH_HEADER[@]}" \
-            -H "Accept: application/octet-stream" \
-            "https://api.github.com/repos/$REPO/releases/assets/$ID" \
-            -o "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+          if [ -z "$ID" ] || [ "$ID" = "null" ]; then
+            echo "No previous VersioningTool release found; building it from this checkout"
+            mvn -B -pl versioning-tool/versioning-tool-core -am clean package
+            cp versioning-tool/versioning-tool-core/target/VersioningTool \
+              "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+          else
+            curl -sSL "${AUTH_HEADER[@]}" \
+              -H "Accept: application/octet-stream" \
+              "https://api.github.com/repos/$REPO/releases/assets/$ID" \
+              -o "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+          fi
           chmod +x "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
 
       - name: Bump
