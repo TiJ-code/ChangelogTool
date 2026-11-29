@@ -49,6 +49,8 @@ jobs:
 
       - name: Download companion tool from its latest release
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           REPO="TiJ-code/ChangelogTool"
           API="https://api.github.com/repos/$REPO/releases?per_page=100"
@@ -65,37 +67,20 @@ jobs:
             AUTH_HEADER=(-H "Authorization: Bearer $GITHUB_TOKEN")
           fi
 
-          JSON=$(curl -fsSL "${AUTH_HEADER[@]}" "$API")
-          RELEASE=$(echo "$JSON" | jq -c --arg prefix "$TAG_PREFIX" \
-            '[.[] | select(.tag_name | startswith($prefix))] | sort_by(.published_at) | last')
-          ID=""
-          if [ -n "$RELEASE" ] && [ "$RELEASE" != "null" ]; then
-            ID=$(echo "$RELEASE" | jq -r --arg name "$COMPANION" \
-              '.assets[] | select(.name == $name) | .id')
-          fi
-
-          if [ -z "$ID" ] || [ "$ID" = "null" ]; then
+          TAG=$(gh release list --repo "$REPO" --limit 100 --json tagName,publishedAt \
+            | jq -r --arg prefix "$TAG_PREFIX" \
+              '[.[] | select(.tagName | startswith($prefix))] | sort_by(.publishedAt) | last | .tagName')
+          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
             echo "No previous $TAG_PREFIX release found; building $COMPANION from this checkout"
-            if [ "$COMPANION" = "VersioningTool" ]; then
-              MODULE="versioning-tool/versioning-tool-core"
-            else
-              MODULE="changelog-tool/changelog-tool-core"
-            fi
+            MODULE="$([ "$COMPANION" = "VersioningTool" ] && echo versioning-tool/versioning-tool-core || echo changelog-tool/changelog-tool-core)"
             mvn -B -pl "$MODULE" -am clean package
-            if [ "$COMPANION" = "VersioningTool" ]; then
-              cp versioning-tool/versioning-tool-core/target/VersioningTool \
-                "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
-            else
-              cp changelog-tool/changelog-tool-core/target/ChangelogTool \
-                "$RUNNER_TEMP/toolbox-binaries/ChangelogTool"
-            fi
+            SOURCE="$([ "$COMPANION" = "VersioningTool" ] && echo versioning-tool/versioning-tool-core/target/VersioningTool || echo changelog-tool/changelog-tool-core/target/ChangelogTool)"
+            cp "$SOURCE" "$RUNNER_TEMP/toolbox-binaries/$COMPANION"
             exit 0
           fi
 
-          curl -fsSL "${AUTH_HEADER[@]}" \
-            -H "Accept: application/octet-stream" \
-            "https://api.github.com/repos/$REPO/releases/assets/$ID" \
-            -o "$RUNNER_TEMP/toolbox-binaries/$COMPANION"
+          gh release download "$TAG" --repo "$REPO" \
+            --pattern "$COMPANION" --dir "$RUNNER_TEMP/toolbox-binaries"
 
       - name: Make tools executable
         shell: bash
