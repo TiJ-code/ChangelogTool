@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy this file to a new *.xml file before editing it. -->
+<patch version="1">
+    <topic name="default">
+        <component ref="core">
+            <category name="fixes">
+                <entry>file writing new versions for xpath versioning rules.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
