@@ -32,19 +32,7 @@ public final class ConfigParser {
     }
 
     private static byte[] loadConfig(Path path) throws IOException {
-        String resourceName = path.toString().replace('\\', '/');
-        while (resourceName.startsWith("/")) {
-            resourceName = resourceName.substring(1);
-        }
-
-        try (InputStream resource = ConfigParser.class.getClassLoader().getResourceAsStream(resourceName)) {
-
-            if (resource != null) {
-                return resource.readAllBytes();
-            }
-
-            return Files.readAllBytes(path);
-        }
+        return Files.readAllBytes(path);
     }
 
     private static Config parseWithXsd(InputStream is, ConfigFileVersion fv) {

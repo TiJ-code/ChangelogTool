@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <config version="1">
-    <phases initialId="normal">
-        <phase id="normal">
-            <name>Normal</name>
+    <phases initialId="default">
+        <phase id="default">
+            <name>Default</name>
             <next/>
             <formats>
                 <format type="display">
-                    <text>v{#numeric-version}[ {!#snapshot}]</text>
+                    <text>{#numeric-version}[-{!#snapshot}]</text>
                 </format>
                 <format type="file">
                     <text>{#numeric-version}[-{!#snapshot}]</text>

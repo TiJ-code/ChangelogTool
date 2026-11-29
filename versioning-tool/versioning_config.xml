@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config version="1">
+    <phases initialId="normal">
+        <phase id="normal">
+            <name>Normal</name>
+            <next/>
+            <formats>
+                <format type="display">
+                    <text>{#numeric-version}[-{!#snapshot}]</text>
+                </format>
+                <format type="file">
+                    <text>{#numeric-version}[-{!#snapshot}]</text>
+                </format>
+            </formats>
+        </phase>
+    </phases>
+    <rules>
+        <rule name="maven" root="pom.xml">
+            <filename regex=".*/?pom\.xml"/>
+            <version regex="&lt;version&gt;([^&lt;]+)&lt;/version&gt;"/>
+        </rule>
+    </rules>
+</config>
