@@ -4,9 +4,9 @@ import tij.changelogs.config.Config;
 import tij.changelogs.config.ConfigConstants;
 import tij.changelogs.config.ConfigSystem;
 import tij.changelogs.config.model.ArchiveConfig;
+import tij.changelogs.versioning.api.config.model.PhaseModel;
+import tij.changelogs.versioning.api.model.NumericVersion;
 import tij.changelogs.versioning.api.model.VersionState;
-import tij.changelogs.versioning.core.VersioningService;
-import tij.changelogs.versioning.core.config.ConfigLoader;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -18,22 +18,56 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) {
-        if (args == null || args.length != 1) {
-            throw new IllegalArgumentException("Usage: archiver <configuration-file>");
-        }
-
         try {
-            Config config = ConfigSystem.load(Path.of(args[0]));
-            try (var input = Files.newInputStream(Path.of(args[0]))) {
-                var versioning = ConfigLoader.loadConfig(input);
-                VersionState state = new VersioningService(
-                        Path.of(".").toAbsolutePath().normalize(), versioning).read();
-                archive(config, state);
-            }
+            Options options = parse(args);
+            Config config = ConfigSystem.load(options.config());
+            PhaseModel phase = new PhaseModel(options.phase(), options.phase(), null, "", "");
+            archive(config, new VersionState(phase, options.numericVersion(), false));
         } catch (Exception e) {
             throw new RuntimeException("Could not archive cumulated changelog", e);
         }
     }
+
+    private static Options parse(String[] args) {
+        Path config = null;
+        NumericVersion numericVersion = null;
+        String phase = "release";
+        for (String arg : args) {
+            if (arg.startsWith("--numeric-version=")) {
+                numericVersion = parseVersion(arg.substring("--numeric-version=".length()));
+            } else if (arg.startsWith("--phase=")) {
+                phase = arg.substring("--phase=".length());
+            } else if (arg.startsWith("--")) {
+                throw new IllegalArgumentException("Unknown argument: " + arg);
+            } else if (config == null) {
+                config = Path.of(arg);
+            } else {
+                throw new IllegalArgumentException("Only one configuration file is allowed");
+            }
+        }
+        if (config == null || numericVersion == null) {
+            throw new IllegalArgumentException(
+                    "Usage: <config.xml> --numeric-version=major.minor.patch [--phase=name]");
+        }
+        return new Options(config, numericVersion, phase);
+    }
+
+    private static NumericVersion parseVersion(String value) {
+        String[] parts = value.split("\\.", -1);
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Numeric version must be major.minor.patch");
+        }
+        try {
+            return new NumericVersion(
+                    Integer.parseInt(parts[0]),
+                    Integer.parseInt(parts[1]),
+                    Integer.parseInt(parts[2]));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Numeric version must be major.minor.patch", e);
+        }
+    }
+
+    private record Options(Path config, NumericVersion numericVersion, String phase) {}
 
     private static void archive(Config config, VersionState state) throws Exception {
         File[] files = findCumulatedFiles();
@@ -49,10 +83,7 @@ public final class Main {
         return archiveDirectory(state, ArchiveConfig.DEFAULT);
     }
 
-    static Path archiveDirectory(
-            VersionState state,
-            ArchiveConfig archiveConfig
-    ) {
+    static Path archiveDirectory(VersionState state, ArchiveConfig archiveConfig) {
         Path directory = ConfigConstants.ARCHIVE_DIR.toPath();
         String hierarchy = archiveConfig.hierarchy();
         if (hierarchy.isBlank()) {
@@ -80,18 +111,6 @@ public final class Main {
             throw new IllegalStateException("Expected exactly one " + extension + " cumulated file, found " + matches.size());
         }
         return matches.getFirst();
-    }
-
-    static String versionPart(String filename) {
-        String base = strip(filename);
-        return base.endsWith("_cumulated")
-                ? base.substring(0, base.length() - "_cumulated".length())
-                : base;
-    }
-
-    static String strip(String filename) {
-        int index = filename.lastIndexOf('.');
-        return index < 0 ? filename : filename.substring(0, index);
     }
 
     private static String safePathPart(String value) {

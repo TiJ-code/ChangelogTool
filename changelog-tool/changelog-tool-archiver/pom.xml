@@ -29,11 +29,6 @@
             <artifactId>versioning-tool-api</artifactId>
             <version>${parent.version}</version>
         </dependency>
-        <dependency>
-            <groupId>tij.toolbox.versioning</groupId>
-            <artifactId>versioning-tool-core</artifactId>
-            <version>${parent.version}</version>
-        </dependency>
     </dependencies>
 
 </project>

@@ -22,10 +22,10 @@ public final class Main {
     }
 
     private static String usage() {
-        return "ChangelogTool <command> <config.xml>\n"
+        return "ChangelogTool <command> <config.xml> --numeric-version=major.minor.patch [--phase=name]\n"
                 + "Commands:\n"
                 + "  --cumulate  Build the cumulative changelog XML\n"
-                + "  --markdown  Build the cumulative changelog Markdown\n"
-                + "  --archive   Archive the cumulative changelog files\n";
+                + "  --markdown  Build Markdown using the supplied version\n"
+                + "  --archive   Archive using the supplied version\n";
     }
 }
