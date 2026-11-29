@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="api">
+            <category name="additions">
+                <entry>namespace prefix and URI configuration for XPath versioning rules.</entry>
+            </category>
+        </component>
+        <component ref="core">
+            <category name="fixes">
+                <entry>XPath version updates for namespaced Maven POM files in native images.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
