@@ -7,8 +7,6 @@ import tij.changelogs.config.Config;
 import tij.changelogs.config.model.ArchiveConfig;
 import tij.changelogs.config.model.ComponentConfig;
 import tij.changelogs.config.model.TopicConfig;
-import tij.changelogs.config.model.VersioningConfig;
-import tij.changelogs.config.parser.VersioningParser;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,8 +19,6 @@ public final class ConfigParserDocument {
     public static Config parse(Document doc) {
         Element root = doc.getDocumentElement();
 
-        VersioningConfig versioning = VersioningParser.parse(root);
-
         Map<String, String> categories = parseCategories(root);
 
         Map<String, ComponentConfig> components = new HashMap<>();
@@ -34,7 +30,6 @@ public final class ConfigParserDocument {
         ArchiveConfig archive = parseArchive(root);
 
         return new Config(
-                versioning,
                 categories,
                 components,
                 topics,
