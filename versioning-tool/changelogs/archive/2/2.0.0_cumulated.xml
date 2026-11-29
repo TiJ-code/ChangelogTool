@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<changelog>
+    <topic name="default">
+        <component ref="api">
+            <category name="additions">
+                <entry>Integrated versioning operations into changelog workflows.</entry>
+                <entry>Exposed explicit numeric version and phase values for consumers.</entry>
+            </category>
+            <category name="refactorings">
+                <entry>Migrated versioning consumers to the versioning API.</entry>
+                <entry>Restructured the toolbox modules and versioning API layout.</entry>
+            </category>
+        </component>
+        <component ref="core">
+            <category name="refactorings">
+                <entry>Connected the CLI to the shared versioning model.</entry>
+                <entry>Updated project IDE metadata for the reorganized modules.</entry>
+                <entry>Externalized VersioningTool configuration.</entry>
+                <entry>Restructured the versioning modules and API boundaries.</entry>
+            </category>
+            <category name="additions">
+                <entry>Added the default external versioning configuration.</entry>
+                <entry>Added CLI version component output for release automation.</entry>
+                <entry>Added VersioningTool release publishing support.</entry>
+                <entry>Added independent per-tool release workflows and tags.</entry>
+                <entry>Updated release metadata and artifact publishing workflow.</entry>
+                <entry>Documented VersioningTool commands and usage.</entry>
+                <entry>Added a VersioningTool changelog patch template.</entry>
+            </category>
+        </component>
+    </topic>
+</changelog>
