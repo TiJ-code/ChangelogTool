@@ -1,21 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <config version="1">
-    <versioning>
-        <rule name="maven">
-            <filename regex="^pom\.xml$"/>
-            <version regex="&lt;artifactId&gt;changelog-tool&lt;/artifactId&gt;\s*&lt;version&gt;([^&lt;]+)&lt;/version&gt;"/>
-        </rule>
-        <rule name="maven-child">
-            <filename regex=".*/pom\.xml"/>
-            <version regex="(?s)&lt;parent&gt;.*?&lt;artifactId&gt;changelog-tool&lt;/artifactId&gt;\s*&lt;version&gt;([^&lt;]+)&lt;/version&gt;"/>
-        </rule>
-        <phases initial="release" release="release">
-            <phase name="release">
-                <next>release</next>
-                <formatter>{#numeric_version}{#snapshot}</formatter>
-            </phase>
-        </phases>
-    </versioning>
     <archive hierarchy="major"/>
     <categories>
         <category name="additions">added</category>
