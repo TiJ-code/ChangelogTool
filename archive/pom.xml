@@ -26,6 +26,11 @@
         </dependency>
         <dependency>
             <groupId>tij.changelogs.versioning</groupId>
+            <artifactId>api</artifactId>
+            <version>${parent.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tij.changelogs.versioning</groupId>
             <artifactId>core</artifactId>
             <version>${parent.version}</version>
         </dependency>

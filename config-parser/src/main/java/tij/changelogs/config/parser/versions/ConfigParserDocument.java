@@ -5,7 +5,6 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import tij.changelogs.config.Config;
 import tij.changelogs.config.model.ArchiveConfig;
-import tij.changelogs.config.model.ArchiveHierarchy;
 import tij.changelogs.config.model.ComponentConfig;
 import tij.changelogs.config.model.TopicConfig;
 import tij.changelogs.config.model.VersioningConfig;
@@ -74,17 +73,7 @@ public final class ConfigParserDocument {
             return ArchiveConfig.DEFAULT;
         }
 
-        try {
-            ArchiveHierarchy parsed = ArchiveHierarchy.valueOf(hierarchy.toUpperCase().replace('-', '_'));
-            if (parsed == ArchiveHierarchy.NONE) {
-                throw new IllegalArgumentException();
-            }
-            return new ArchiveConfig(parsed);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(
-                    "Unsupported archive hierarchy: " + hierarchy
-                            + ". Expected major or major-minor", e);
-        }
+        return new ArchiveConfig(hierarchy);
     }
 
     private static Map<String, String> parseCategories(Element root) {

@@ -4,7 +4,6 @@ import tij.changelogs.config.Config;
 import tij.changelogs.config.ConfigConstants;
 import tij.changelogs.config.ConfigSystem;
 import tij.changelogs.config.model.ArchiveConfig;
-import tij.changelogs.versioning.api.config.model.VersioningConfig;
 import tij.changelogs.versioning.api.model.VersionState;
 import tij.changelogs.versioning.core.VersioningService;
 import tij.changelogs.versioning.core.config.ConfigLoader;
@@ -25,54 +24,44 @@ public final class Main {
 
         try {
             Config config = ConfigSystem.load(Path.of(args[0]));
-            VersioningConfig versioning;
             try (var input = Files.newInputStream(Path.of(args[0]))) {
-                versioning = ConfigLoader.loadConfig(input);
+                var versioning = ConfigLoader.loadConfig(input);
+                VersionState state = new VersioningService(
+                        Path.of(".").toAbsolutePath().normalize(), versioning).read();
+                archive(config, state);
             }
-            VersionState state = new VersioningService(Path.of(".").toAbsolutePath().normalize(), versioning).read();
-
-            File[] files = findCumulatedFiles();
-            File xml = findSingle(files, ".xml");
-            File md = findSingle(files, ".md");
-
-            Path outputDirectory = archiveDirectory(state, versioning, config.archiveConfig());
-            Files.createDirectories(outputDirectory);
-
-            move(xml, outputDirectory);
-            move(md, outputDirectory);
         } catch (Exception e) {
             throw new RuntimeException("Could not archive cumulated changelog", e);
         }
     }
 
-    static Path archiveDirectory(VersionState state, VersioningConfig versioning) {
-        return archiveDirectory(state, versioning, ArchiveConfig.DEFAULT);
+    private static void archive(Config config, VersionState state) throws Exception {
+        File[] files = findCumulatedFiles();
+        File xml = findSingle(files, ".xml");
+        File md = findSingle(files, ".md");
+        Path outputDirectory = archiveDirectory(state, config.archiveConfig());
+        Files.createDirectories(outputDirectory);
+        move(xml, outputDirectory);
+        move(md, outputDirectory);
+    }
+
+    static Path archiveDirectory(VersionState state) {
+        return archiveDirectory(state, ArchiveConfig.DEFAULT);
     }
 
     static Path archiveDirectory(
             VersionState state,
-            VersioningConfig versioning,
             ArchiveConfig archiveConfig
     ) {
         Path directory = ConfigConstants.ARCHIVE_DIR.toPath();
-
-        if (versioning.getPhaseCount() > 1) {
-            if (state.phase() == null) {
-                throw new IllegalStateException("Cannot archive a version without a phase when multiple phases are configured");
-            }
-            directory = directory.resolve(safePathPart(state.phase().id()));
+        String hierarchy = archiveConfig.hierarchy();
+        if (hierarchy.isBlank()) {
+            return directory.resolve(safePathPart(state.numericVersion()));
         }
-
-        return switch (archiveConfig.hierarchy()) {
-            case NONE -> directory.resolve(safePathPart(state.numericVersion()));
-            case MAJOR -> directory
-                    .resolve(safePathPart(Integer.toString(state.numeric().major())))
-                    .resolve(safePathPart("%d.%d".formatted(state.numeric().minor(), state.numeric().patch())));
-            case MAJOR_MINOR -> directory
-                    .resolve(safePathPart(Integer.toString(state.numeric().major())))
-                    .resolve(safePathPart(Integer.toString(state.numeric().minor())))
-                    .resolve(safePathPart(Integer.toString(state.numeric().patch())));
-        };
+        for (String component : hierarchy.split(",")) {
+            directory = directory.resolve(safePathPart(state.component(component.trim())));
+        }
+        return directory;
     }
 
     private static File[] findCumulatedFiles() {

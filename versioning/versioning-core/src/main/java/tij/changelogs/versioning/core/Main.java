@@ -35,6 +35,11 @@ public final class Main {
                         System.out.println(FormatRenderer.render(current, arguments.value));
                         yield current;
                     }
+                    case "string" -> {
+                        VersionState current = service.read();
+                        System.out.println(current.component(arguments.value));
+                        yield current;
+                    }
                     case "phase" -> service.phase(arguments.value, arguments.force);
                     case "set" -> service.set(arguments.phaseId,
                             new NumericVersion(arguments.major, arguments.minor, arguments.patch),
@@ -42,7 +47,7 @@ public final class Main {
                     default -> throw new VersioningException("Unknown command: " + arguments.command);
                 };
             }
-            if (!"format".equals(arguments.command)) {
+            if (!"format".equals(arguments.command) && !"string".equals(arguments.command)) {
                 System.out.println(FormatRenderer.render(state, "display"));
             }
         } catch (ConfigParseException | VersioningException | IOException | IllegalArgumentException e) {
@@ -80,7 +85,7 @@ public final class Main {
                     case "--help", "-h" -> result.help = true;
                     case "--config" -> result.config = require(args, ++i, "--config");
                     case "--force" -> result.force = true;
-                    case "--bump", "--format", "--phase" -> {
+                    case "--bump", "--format", "--phase", "--string" -> {
                         result.command = args[i].substring(2);
                         result.value = require(args, ++i, args[i]);
                     }
@@ -115,7 +120,8 @@ public final class Main {
 
         static String usage() {
             return "VersioningTool [--config FILE] [--bump major|minor|patch | --release"
-                    + " | --format display|file | --phase next|PHASE [--force]"
+                    + " | --format display|file | --string phase|major|minor|patch|snapshot"
+                    + " | --phase next|PHASE [--force]"
                     + " | --set PHASE major.minor.patch [snapshot]]";
         }
     }
