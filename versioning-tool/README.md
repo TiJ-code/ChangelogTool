@@ -36,6 +36,7 @@ Examples:
 ./VersioningTool config.xml --phase alpha
 ./VersioningTool config.xml --phase next
 ./VersioningTool config.xml --string phase
+./VersioningTool config.xml --string numeric-version
 ```
 
 Commands:
@@ -55,6 +56,10 @@ Commands:
 `--help` or `-h` prints command usage.
 
 ## Configuration
+
+The repository example configuration is `versioning-tool/versioning_config.xml`.
+VersioningTool reads configuration from the filesystem and does not fall back
+to a bundled classpath configuration.
 
 Version sources are declared with rules. A filename regular expression selects
 files and the version regular expression must contain one capture group:

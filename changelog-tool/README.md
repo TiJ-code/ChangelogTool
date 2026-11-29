@@ -44,7 +44,7 @@ The repository is configured for Java 25 in the root `pom.xml`. The release work
 The tools receive one configuration file path. The repository's main example is:
 
 ```text
-changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
+changelog_config.xml
 ```
 
 A configuration contains these main sections:
@@ -310,10 +310,10 @@ Usage:
 Examples:
 
 ```bash
-CONFIG=changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
+CONFIG=changelog_config.xml
 
 ./VersioningTool.tool "$CONFIG" --release
-./VersioningTool.tool "$CONFIG" --bump patch
+./VersioningTool "$CONFIG" --bump patch
 ./VersioningTool.tool "$CONFIG" --phase next
 ./VersioningTool.tool "$CONFIG" --phase alpha
 ```
@@ -341,7 +341,7 @@ The unified changelog executable dispatches the three changelog operations:
 Example:
 
 ```bash
-./ChangelogTool.tool --cumulate changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
+./ChangelogTool --cumulate changelog_config.xml
 ```
 
 After successful cumulation, the current implementation removes the processed patch files from `changelogs/patches`. Commit or back up patches before running this command if they need to be retained independently.
@@ -365,7 +365,7 @@ The version is currently read from the root `pom.xml`. Usage:
 Example:
 
 ```bash
-./ChangelogTool.tool --markdown changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
+./ChangelogTool --markdown changelog_config.xml
 ```
 
 Topics with content are rendered as sections. A topic named `default` is rendered without a topic heading; other topics are rendered as headings.
@@ -436,7 +436,7 @@ The archiver requires exactly one XML and one Markdown file in `changelogs/cumul
 From a clean project checkout, the normal workflow is:
 
 ```bash
-CONFIG=changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
+CONFIG=changelog_config.xml
 
 # 1. Add one or more files to changelogs/patches/
 
@@ -444,13 +444,13 @@ CONFIG=changelog-tool/changelog-tool-config-parser/src/main/resources/config_cha
 ./VersioningTool.tool "$CONFIG" --bump patch
 
 # 3. Cumulate and remove processed patch files
-./ChangelogTool.tool --cumulate "$CONFIG"
+./ChangelogTool --cumulate "$CONFIG"
 
 # 4. Render and publish the Markdown changelog
-./ChangelogTool.tool --markdown "$CONFIG"
+./ChangelogTool --markdown "$CONFIG" --numeric-version=1.0.1
 
 # 5. Move XML and Markdown into the archive
-./ChangelogTool.tool --archive "$CONFIG"
+./ChangelogTool --archive "$CONFIG" --numeric-version=1.0.1
 ```
 
 To release the current snapshot without changing its numeric version:
@@ -500,7 +500,7 @@ The GitHub Actions workflow is [`.github/workflows/release.yml`](../.github/work
 The workflow uses the same lifecycle commands documented above. The configuration path must point to the repository configuration file:
 
 ```text
-changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
+changelog_config.xml
 ```
 
 The release workflow invokes `VersioningTool` for version changes and
@@ -511,7 +511,7 @@ The release workflow invokes `VersioningTool` for version changes and
 The GitHub Actions workflow [`.github/workflows/commit.yml`](../.github/workflows/commit.yml) prepares the next development version manually. It accepts `patch`, `minor`, or `major`, downloads the latest versioning tool, and runs the equivalent of:
 
 ```bash
-CONFIG=changelog-tool/changelog-tool-config-parser/src/main/resources/config_changelog_tool.xml
+CONFIG=changelog_config.xml
 ./VersioningTool.tool "$CONFIG" --bump patch
 ```
 
