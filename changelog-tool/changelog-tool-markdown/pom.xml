@@ -34,7 +34,7 @@
         <dependency>
             <groupId>tij.toolbox.versioning</groupId>
             <artifactId>versioning-tool-api</artifactId>
-            <version>${parent.version}</version>
+            <version>2.1.0</version>
             <scope>compile</scope>
         </dependency>
         <dependency>
