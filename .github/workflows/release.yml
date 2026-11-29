@@ -32,7 +32,9 @@ jobs:
 
       - name: Build JARs
         shell: bash
-        run: mvn -B -pl "${{ inputs.tool }}" -am clean package
+        run: |
+          MODULE="${{ inputs.tool }}/${{ inputs.tool }}-core"
+          mvn -B -pl "$MODULE" -am clean package
 
       - name: Collect native tools
         run: |
@@ -66,11 +68,28 @@ jobs:
           JSON=$(curl -fsSL "${AUTH_HEADER[@]}" "$API")
           RELEASE=$(echo "$JSON" | jq -c --arg prefix "$TAG_PREFIX" \
             '[.[] | select(.tag_name | startswith($prefix))] | sort_by(.published_at) | last')
-          ID=$(echo "$RELEASE" | jq -r --arg name "$COMPANION" \
-            '.assets[] | select(.name == $name) | .id')
+          ID=""
+          if [ -n "$RELEASE" ] && [ "$RELEASE" != "null" ]; then
+            ID=$(echo "$RELEASE" | jq -r --arg name "$COMPANION" \
+              '.assets[] | select(.name == $name) | .id')
+          fi
+
           if [ -z "$ID" ] || [ "$ID" = "null" ]; then
-            echo "Could not find $COMPANION in the latest $TAG_PREFIX release"
-            exit 1
+            echo "No previous $TAG_PREFIX release found; building $COMPANION from this checkout"
+            if [ "$COMPANION" = "VersioningTool" ]; then
+              MODULE="versioning-tool/versioning-tool-core"
+            else
+              MODULE="changelog-tool/changelog-tool-core"
+            fi
+            mvn -B -pl "$MODULE" -am clean package
+            if [ "$COMPANION" = "VersioningTool" ]; then
+              cp versioning-tool/versioning-tool-core/target/VersioningTool \
+                "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+            else
+              cp changelog-tool/changelog-tool-core/target/ChangelogTool \
+                "$RUNNER_TEMP/toolbox-binaries/ChangelogTool"
+            fi
+            exit 0
           fi
 
           curl -fsSL "${AUTH_HEADER[@]}" \
@@ -107,16 +126,18 @@ jobs:
       - name: Generate Changelog File
         shell: bash
         working-directory: ${{ inputs.tool }}
-        run: "$RUNNER_TEMP/toolbox-binaries/ChangelogTool --markdown changelog_config.xml \
-          --phase="${{ steps.version.outputs.phase }}" \
-          --numeric-version="${{ steps.version.outputs.numeric_version }}"
+        run: |
+          "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" --markdown changelog_config.xml \
+            --phase="${{ steps.version.outputs.phase }}" \
+            --numeric-version="${{ steps.version.outputs.numeric_version }}"
 
       - name: Archive Changelog Files
         shell: bash
         working-directory: ${{ inputs.tool }}
-        run: "$RUNNER_TEMP/toolbox-binaries/ChangelogTool --archive changelog_config.xml \
-          --phase="${{ steps.version.outputs.phase }}" \
-          --numeric-version="${{ steps.version.outputs.numeric_version }}"
+        run: |
+          "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" --archive changelog_config.xml \
+            --phase="${{ steps.version.outputs.phase }}" \
+            --numeric-version="${{ steps.version.outputs.numeric_version }}"
 
       - name: Commit
         shell: bash
