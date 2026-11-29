@@ -92,7 +92,7 @@ public final class Main {
         for (String component : hierarchy.split(",")) {
             directory = directory.resolve(safePathPart(state.component(component.trim())));
         }
-        return directory;
+        return directory.resolve(safePathPart(state.numericVersion()));
     }
 
     private static File[] findCumulatedFiles() {

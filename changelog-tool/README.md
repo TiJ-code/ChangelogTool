@@ -387,6 +387,9 @@ versioning components in the root configuration:
 For a release with phase `release` and version `1.2.3`,
 `hierarchy="phase,major,patch,minor"` archives files as:
 
+Each archived version is placed in its own final directory below the configured
+hierarchy:
+
 ```text
 changelogs/archive/
     release/
