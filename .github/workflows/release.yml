@@ -159,6 +159,6 @@ jobs:
           tag_name: ${{ inputs.tool }}/v${{ steps.version.outputs.numeric_version }}
           files: ${{ runner.temp }}/toolbox-binaries/${{ inputs.tool == 'changelog-tool' && 'ChangelogTool' || 'VersioningTool' }}
           body_path: ${{ inputs.tool }}/changelogs/CHANGELOG.md
-          make_latest: false
+          make_latest: true
           name: ${{ inputs.tool }} v${{ steps.version.outputs.numeric_version }}
           generate_release_notes: true
