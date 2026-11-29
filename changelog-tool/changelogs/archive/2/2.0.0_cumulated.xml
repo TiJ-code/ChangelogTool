@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<changelog>
+    <topic name="default">
+        <component ref="archive">
+            <category name="refactorings">
+                <entry>Connected changelog archive operations to version-aware paths.</entry>
+                <entry>Changed archiving to use explicit release versions.</entry>
+            </category>
+            <category name="additions">
+                <entry>Added independent per-tool release workflows and tags.</entry>
+                <entry>Updated release metadata and artifact publishing workflow.</entry>
+            </category>
+        </component>
+        <component ref="config-parser">
+            <category name="refactorings">
+                <entry>Updated project IDE metadata for the reorganized modules.</entry>
+                <entry>Externalized tool configuration and changelog data.</entry>
+            </category>
+        </component>
+        <component ref="markdown">
+            <category name="refactorings">
+                <entry>Changed Markdown generation to use explicit release versions.</entry>
+            </category>
+        </component>
+        <component ref="patches">
+            <category name="additions">
+                <entry>Documented the unified toolbox commands and usage.</entry>
+                <entry>Added a VersioningTool changelog patch template.</entry>
+            </category>
+        </component>
+        <component ref="versioning">
+            <category name="refactorings">
+                <entry>Migrated changelog consumers to the versioning API.</entry>
+                <entry>Restructured the versioning modules and API boundaries.</entry>
+            </category>
+            <category name="additions">
+                <entry>Integrated versioning operations into changelog workflows.</entry>
+                <entry>Added the default external versioning configuration.</entry>
+                <entry>Added VersioningTool release publishing support.</entry>
+            </category>
+        </component>
+        <component ref="xml-model">
+            <category name="refactorings">
+                <entry>Restructured the toolbox modules and shared XML model layout.</entry>
+            </category>
+        </component>
+    </topic>
+</changelog>
