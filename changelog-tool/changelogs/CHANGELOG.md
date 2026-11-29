@@ -1,7 +1,7 @@
 ## Archive
-- fixed Fixed archive output so every release is stored in its own version-specific directory below the configured hierarchy.
+- refactored versioning-tool-api version to v2.1.1
 
-## Config Parser
-- removed Removed obsolete versioning configuration parsing from ChangelogTool.
+## Markdown
+- refactored versioning-tool-api version to v2.1.1
 
 
