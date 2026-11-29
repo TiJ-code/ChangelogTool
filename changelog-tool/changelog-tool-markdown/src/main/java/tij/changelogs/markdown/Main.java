@@ -5,11 +5,6 @@ import tij.changelogs.config.ConfigConstants;
 import tij.changelogs.config.ConfigSystem;
 import tij.changelogs.markdown.builder.MarkdownBuilder;
 import tij.changelogs.markdown.parser.ChangelogParser;
-import tij.changelogs.versioning.api.FormatRenderer;
-import tij.changelogs.versioning.api.config.model.VersioningConfig;
-import tij.changelogs.versioning.api.model.VersionState;
-import tij.changelogs.versioning.core.VersioningService;
-import tij.changelogs.versioning.core.config.ConfigLoader;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -19,8 +14,8 @@ import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-        Path configFilePath = CliParser.parse(args);
-        Config config = ConfigSystem.load(configFilePath);
+        CliParser.Options options = CliParser.parse(args);
+        Config config = ConfigSystem.load(options.config());
 
         File dir = ConfigConstants.CUMULATED_DIR;
 
@@ -46,7 +41,7 @@ public class Main {
 
         File cumulatedFile = files.getFirst();
 
-        String version = resolveVersion(configFilePath, new File("."));
+        String version = options.numericVersion().toString();
 
         cumulatedFile = renameFileToReleaseVersion(cumulatedFile, version);
 
@@ -125,13 +120,4 @@ public class Main {
         return sibling.toAbsolutePath().toFile();
     }
 
-    static String resolveVersion(Path configPath, File root) {
-        try (var input = Files.newInputStream(configPath)) {
-            VersioningConfig versioning = ConfigLoader.loadConfig(input);
-            VersionState state = new VersioningService(root.toPath(), versioning).read();
-            return FormatRenderer.render(state, "file");
-        } catch (Exception e) {
-            throw new RuntimeException("Could not resolve project version", e);
-        }
-    }
 }

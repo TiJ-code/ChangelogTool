@@ -38,12 +38,6 @@
             <scope>compile</scope>
         </dependency>
         <dependency>
-            <groupId>tij.toolbox.versioning</groupId>
-            <artifactId>versioning-tool-core</artifactId>
-            <version>${parent.version}</version>
-            <scope>compile</scope>
-        </dependency>
-        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>5.10.2</version>

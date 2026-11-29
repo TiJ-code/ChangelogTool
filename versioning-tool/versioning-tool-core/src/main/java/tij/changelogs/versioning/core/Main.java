@@ -21,6 +21,9 @@ public final class Main {
                 System.out.println(Arguments.usage());
                 return;
             }
+            if (arguments.config == null) {
+                throw new IllegalArgumentException("A configuration file is required");
+            }
             VersioningService service = new VersioningService(Path.of(".").toAbsolutePath().normalize(),
                     loadConfiguration(arguments.config));
             VersionState state;
@@ -58,9 +61,6 @@ public final class Main {
 
     private static VersioningConfig loadConfiguration(String path)
             throws ConfigParseException, IOException {
-        if (path == null) {
-            return ConfigLoader.loadDefaultConfig();
-        }
         try (InputStream input = new FileInputStream(path)) {
             return ConfigLoader.loadConfig(input);
         }
@@ -119,7 +119,7 @@ public final class Main {
         }
 
         static String usage() {
-            return "VersioningTool [--config FILE] [--bump major|minor|patch | --release"
+            return "VersioningTool CONFIG [--bump major|minor|patch | --release"
                     + " | --format display|file | --string phase|major|minor|patch|snapshot"
                     + " | --phase next|PHASE [--force]"
                     + " | --set PHASE major.minor.patch [snapshot]]";
