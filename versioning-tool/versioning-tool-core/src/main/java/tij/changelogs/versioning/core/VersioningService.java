@@ -1,6 +1,7 @@
 package tij.changelogs.versioning.core;
 
 import org.w3c.dom.Document;
+import org.w3c.dom.Node;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import tij.changelogs.versioning.api.VersioningException;
@@ -18,6 +19,12 @@ import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -51,16 +58,20 @@ public final class VersioningService implements VersioningOperations {
         boolean updated = false;
         for (VersioningRule rule : config.rules()) {
             for (Path file : matchingFiles(rule)) {
-                String contents = Files.readString(file, StandardCharsets.UTF_8);
-                Matcher matcher = rule.versionRegex().matcher(contents);
-                if (!matcher.find() || matcher.groupCount() < 1) {
-                    continue;
+                if (rule.useXPath()) {
+                    updated |= writeVersionWithXPath(rule, file, state.value());
+                } else {
+                    String contents = Files.readString(file, StandardCharsets.UTF_8);
+                    Matcher matcher = rule.versionRegex().matcher(contents);
+                    if (!matcher.find() || matcher.groupCount() < 1) {
+                        continue;
+                    }
+                    String value = Matcher.quoteReplacement(state.value());
+                    String updatedContents = contents.substring(0, matcher.start(1)) + value
+                            + contents.substring(matcher.end(1));
+                    Files.writeString(file, updatedContents, StandardCharsets.UTF_8);
+                    updated = true;
                 }
-                String value = Matcher.quoteReplacement(state.value());
-                String updatedContents = contents.substring(0, matcher.start(1)) + value
-                        + contents.substring(matcher.end(1));
-                Files.writeString(file, updatedContents, StandardCharsets.UTF_8);
-                updated = true;
             }
         }
         if (!updated) {
@@ -207,6 +218,33 @@ public final class VersioningService implements VersioningOperations {
                     "XPath '" + rule.xPath() + "' did not match " + source
             );
         }
+    }
+
+    private boolean writeVersionWithXPath(VersioningRule rule, Path source, String value)
+                throws IOException, VersioningException {
+            String contents = Files.readString(source, StandardCharsets.UTF_8);
+
+            try {
+                DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+                factory.setNamespaceAware(false);
+                Document document = factory.newDocumentBuilder()
+                        .parse(new InputSource(new StringReader(contents)));
+                XPath xpath = XPathFactory.newInstance().newXPath();
+                Node node = (Node) xpath.evaluate(rule.xPath(), document, XPathConstants.NODE);
+                if (node == null) {
+                    return false;
+                }
+                node.setTextContent(value);
+
+                Transformer transformer = TransformerFactory.newInstance().newTransformer();
+                transformer.setOutputProperty(OutputKeys.INDENT, "yes");
+                transformer.transform(new DOMSource(document), new StreamResult(source.toFile()));
+                return true;
+            } catch (ParserConfigurationException | SAXException | XPathExpressionException | TransformerException ex) {
+                throw new VersioningException(
+                        "XPath '" + rule.xPath() + "' could not update " + source
+                );
+            }
     }
 
     private String relative(Path path) {
