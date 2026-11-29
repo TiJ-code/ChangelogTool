@@ -191,7 +191,7 @@ public final class VersioningService implements VersioningOperations {
 
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
+            factory.setNamespaceAware(false);
 
             Document document = factory
                     .newDocumentBuilder()
