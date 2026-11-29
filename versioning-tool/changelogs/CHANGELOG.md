@@ -1,4 +1,4 @@
 ## Versioning Core
-- fixed XPath evaluation for Maven POM files by handling their default XML namespace correctly.
+- fixed file writing new versions for xpath versioning rules.
 
 
