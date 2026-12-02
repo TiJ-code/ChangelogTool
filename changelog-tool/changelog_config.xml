@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <config version="1">
+    <options>
+        <option name="path.dir.patches" value="changelogs/patches"/>
+        <option name="path.dir.patches.cumulated" value="changelogs/cumulated"/>
+        <option name="path.dir.archive" value="changelogs/archive"/>
+        <option name="path.changelog" value="changelogs/CHANGELOG.md"/>
+    </options>
     <archive hierarchy="major"/>
     <categories>
         <category name="additions">added</category>

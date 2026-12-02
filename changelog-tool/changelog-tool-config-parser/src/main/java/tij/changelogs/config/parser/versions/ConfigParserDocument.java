@@ -6,8 +6,10 @@ import org.w3c.dom.NodeList;
 import tij.changelogs.config.Config;
 import tij.changelogs.config.model.ArchiveConfig;
 import tij.changelogs.config.model.ComponentConfig;
+import tij.changelogs.config.model.PathConfig;
 import tij.changelogs.config.model.TopicConfig;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,13 +30,64 @@ public final class ConfigParserDocument {
 
         List<String> breakingLevels = parseBreakingLevels(root);
         ArchiveConfig archive = parseArchive(root);
+        PathConfig paths = parsePaths(root);
 
         return new Config(
                 categories,
                 components,
                 topics,
                 breakingLevels,
-                archive
+                archive,
+                paths
+        );
+    }
+
+    private static PathConfig parsePaths(Element root) {
+        PathConfig defaults = PathConfig.DEFAULT;
+        Element options = getFirst(root, "options");
+
+        if (options == null) {
+            return defaults;
+        }
+
+        Map<String, String> values = new HashMap<>();
+        NodeList nodes = options.getChildNodes();
+
+        for (int i = 0; i < nodes.getLength(); i++) {
+            if (!(nodes.item(i) instanceof Element option) ||
+                !(option.getTagName().equals("option"))) {
+                continue;
+            }
+
+            String name = option.getAttribute("name").trim();
+            String value = option.getAttribute("value").trim();
+
+            if (name.isEmpty() || value.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Each <option> must have non-empty name and value attributes"
+                );
+            }
+
+            switch (name) {
+                case "path.dir.patches",
+                     "path.dir.patches.cumulated",
+                     "path.dir.archive",
+                     "path.changelog" -> {
+                    if (values.putIfAbsent(name, value) != null) {
+                        throw new IllegalArgumentException(
+                                "Duplicate option: " + name
+                        );
+                    }
+                }
+                default -> throw new IllegalArgumentException("Unknown option: " + name);
+            }
+        }
+
+        return new PathConfig(
+                Path.of(values.getOrDefault("path.dir.patches", defaults.patchesDir().toString())),
+                Path.of(values.getOrDefault("path.dir.patches.cumulated", defaults.cumulatedDir().toString())),
+                Path.of(values.getOrDefault("path.dir.archive", defaults.archiveDir().toString())),
+                Path.of(values.getOrDefault("path.changelog", defaults.changelogFile().toString()))
         );
     }
 

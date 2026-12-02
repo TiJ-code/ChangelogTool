@@ -1,7 +1,6 @@
 package tij.changelogs.patches.builder;
 
 import tij.changelogs.config.Config;
-import tij.changelogs.config.ConfigConstants;
 import tij.changelogs.config.model.TopicConfig;
 import tij.changelogs.xmlModel.XmlBreaking;
 import tij.changelogs.xmlModel.XmlCategory;
@@ -58,7 +57,7 @@ public final class ChangelogBuilder {
             );
 
             File cumulatedFile = new File(
-                            ConfigConstants.CUMULATED_DIR,
+                            config.paths().cumulatedDir().toFile(),
                             "cumulated.xml"
             );
 

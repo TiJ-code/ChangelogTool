@@ -1,7 +1,6 @@
 package tij.changelogs.patches;
 
 import tij.changelogs.config.Config;
-import tij.changelogs.config.ConfigConstants;
 import tij.changelogs.config.ConfigSystem;
 import tij.changelogs.patches.builder.ChangelogBuilder;
 import tij.changelogs.patches.config.ReducedConfig;
@@ -22,7 +21,7 @@ public class Main {
 
         ReducedConfig reducedConfig = ReducedConfig.reduce(config);
 
-        File dir = ConfigConstants.PATCHES_DIR;
+        File dir = config.paths().patchesDir().toFile();
 
         File[] filesArray = dir.listFiles((_, name) ->
                 name.toLowerCase().endsWith(".xml")

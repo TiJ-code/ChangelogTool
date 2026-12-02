@@ -1,9 +1,9 @@
 package tij.changelogs.archive;
 
 import tij.changelogs.config.Config;
-import tij.changelogs.config.ConfigConstants;
 import tij.changelogs.config.ConfigSystem;
 import tij.changelogs.config.model.ArchiveConfig;
+import tij.changelogs.config.model.PathConfig;
 import tij.changelogs.versioning.api.config.model.PhaseModel;
 import tij.changelogs.versioning.api.model.NumericVersion;
 import tij.changelogs.versioning.api.model.VersionState;
@@ -70,10 +70,10 @@ public final class Main {
     private record Options(Path config, NumericVersion numericVersion, String phase) {}
 
     private static void archive(Config config, VersionState state) throws Exception {
-        File[] files = findCumulatedFiles();
+        File[] files = findCumulatedFiles(config);
         File xml = findSingle(files, ".xml");
         File md = findSingle(files, ".md");
-        Path outputDirectory = archiveDirectory(state, config.archiveConfig());
+        Path outputDirectory = archiveDirectory(state, config);
         Files.createDirectories(outputDirectory);
         move(xml, outputDirectory);
         move(md, outputDirectory);
@@ -84,7 +84,19 @@ public final class Main {
     }
 
     static Path archiveDirectory(VersionState state, ArchiveConfig archiveConfig) {
-        Path directory = ConfigConstants.ARCHIVE_DIR.toPath();
+        return archiveDirectory(state, PathConfig.DEFAULT.archiveDir(), archiveConfig);
+    }
+
+    static Path archiveDirectory(VersionState state, Config config) {
+        return archiveDirectory(state, config.paths().archiveDir(), config.archiveConfig());
+    }
+
+    private static Path archiveDirectory(
+            VersionState state,
+            Path archiveRoot,
+            ArchiveConfig archiveConfig
+    ) {
+        Path directory = archiveRoot;
         String hierarchy = archiveConfig.hierarchy();
         if (hierarchy.isBlank()) {
             return directory.resolve(safePathPart(state.numericVersion()));
@@ -95,10 +107,10 @@ public final class Main {
         return directory.resolve(safePathPart(state.numericVersion()));
     }
 
-    private static File[] findCumulatedFiles() {
-        File[] files = ConfigConstants.CUMULATED_DIR.listFiles(File::isFile);
+    private static File[] findCumulatedFiles(Config config) {
+        File[] files = config.paths().cumulatedDir().toFile().listFiles(File::isFile);
         if (files == null || files.length == 0) {
-            throw new IllegalStateException("No cumulated files in " + ConfigConstants.CUMULATED_DIR.getAbsolutePath());
+            throw new IllegalStateException("No cumulated files in " + config.paths().cumulatedDir().toAbsolutePath());
         }
         return files;
     }

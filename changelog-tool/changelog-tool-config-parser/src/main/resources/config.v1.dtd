@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 
 <!-- Legacy/documentation-only declaration. Runtime validation uses config.v1.xsd. -->
-<!ELEMENT config (versioning?, archive?, categories?, components?, topics?, breaking.changes?)>
+<!ELEMENT config (options?, versioning?, archive?, categories?, components?, topics?, breaking.changes?)>
 <!ATTLIST config version (1) #REQUIRED>
+
+<!-- Options -->
+<!ELEMENT options (option*)>
+
+<!ELEMENT option EMPTY>
+<!ATTLIST option
+        name CDATA #REQUIRED
+        value CDATA #REQUIRED>
 
 <!-- Archiving -->
 <!ELEMENT archive EMPTY>

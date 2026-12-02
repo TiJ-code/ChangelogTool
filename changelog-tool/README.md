@@ -51,6 +51,12 @@ A configuration contains these main sections:
 
 ```xml
 <config version="1">
+    <options>
+        <option name="path.dir.patches" value="changelogs/patches"/>
+        <option name="path.dir.patches.cumulated" value="changelogs/cumulated"/>
+        <option name="path.dir.archive" value="changelogs/archive"/>
+        <option name="path.changelog" value="changelogs/CHANGELOG.md"/>
+    </options>
     <versioning>...</versioning>
     <archive hierarchy="major"/>
     <categories>...</categories>
@@ -59,6 +65,9 @@ A configuration contains these main sections:
     <breaking.changes>...</breaking.changes>
 </config>
 ```
+
+The path options are optional. If omitted, the defaults shown above are used.
+Relative paths are resolved from the process working directory.
 
 ### Version sources
 
@@ -324,7 +333,7 @@ The tool fails before writing anything if no source is found, a source cannot be
 
 ### 2. ChangelogTool
 
-The `--cumulate` command reads all XML files in `changelogs/patches`, validates their component/category references, combines their contents, and writes:
+The `--cumulate` command reads all XML files in the configured patch directory, validates their component/category references, combines their contents, and writes `cumulated.xml` in the configured cumulative directory. By default, these paths are:
 
 ```text
 changelogs/cumulated/cumulated.xml
@@ -348,7 +357,7 @@ After successful cumulation, the current implementation removes the processed pa
 
 #### Markdown generation
 
-The Markdown tool reads the cumulative XML file, creates a Markdown sibling, and copies it to the repository changelog:
+The Markdown tool reads the cumulative XML file, creates a Markdown sibling, and copies it to the configured changelog path. By default, these paths are:
 
 ```text
 changelogs/cumulated/<version>_cumulated.xml
@@ -388,7 +397,7 @@ For a release with phase `release` and version `1.2.3`,
 `hierarchy="phase,major,patch,minor"` archives files as:
 
 Each archived version is placed in its own final directory below the configured
-hierarchy:
+archive directory and hierarchy:
 
 ```text
 changelogs/archive/

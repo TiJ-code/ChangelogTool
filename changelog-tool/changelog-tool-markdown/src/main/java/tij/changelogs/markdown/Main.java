@@ -1,7 +1,6 @@
 package tij.changelogs.markdown;
 
 import tij.changelogs.config.Config;
-import tij.changelogs.config.ConfigConstants;
 import tij.changelogs.config.ConfigSystem;
 import tij.changelogs.markdown.builder.MarkdownBuilder;
 import tij.changelogs.markdown.parser.ChangelogParser;
@@ -9,6 +8,7 @@ import tij.changelogs.markdown.parser.ChangelogParser;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
 
@@ -17,7 +17,7 @@ public class Main {
         CliParser.Options options = CliParser.parse(args);
         Config config = ConfigSystem.load(options.config());
 
-        File dir = ConfigConstants.CUMULATED_DIR;
+        File dir = config.paths().cumulatedDir().toFile();
 
         File[] filesArray = dir.listFiles((_, name) ->
                 name.toLowerCase().endsWith(".xml")
@@ -56,26 +56,23 @@ public class Main {
             throw new RuntimeException(e);
         }
 
-        publishChangelog(markdownFile);
+        publishChangelog(markdownFile, config.paths().changelogFile());
     }
 
-    private static void publishChangelog(File markdownFile) {
+    private static void publishChangelog(File markdownFile, Path changelogPath) {
         try {
             Path source = markdownFile.toPath();
+            Path target = changelogPath.toAbsolutePath();
+            Path parent = target.getParent();
 
-            Path parentDir = source.getParent();
-            if (parentDir == null) {
-                throw new IllegalStateException("Markdown file has no parent directory");
+            if (parent != null) {
+                Files.createDirectories(parent);
             }
-
-            Path target = parentDir
-                    .getParent()
-                    .resolve("CHANGELOG.md");
 
             Files.copy(
                     source,
                     target,
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                    StandardCopyOption.REPLACE_EXISTING
             );
 
         } catch (Exception e) {
