@@ -103,6 +103,18 @@ jobs:
           echo "phase=$("$TOOL_VERSION" "$CONFIG" --string phase)" >> "$GITHUB_OUTPUT"
           echo "numeric_version=$("$TOOL_VERSION" "$CONFIG" --string numeric-version)" >> "$GITHUB_OUTPUT"
 
+      - name: Determine Previous Release Tag
+        id: previous_tag
+        shell: bash
+        run: |
+          TOOL="${{ inputs.tool }}"
+          TAG=$(git tag --list "$TOOL/v*" --sort=-version:refname | head -n 1)
+          if [ -z "$TAG" ]; then
+            echo "::error::No previous release tag found for $TOOL"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Generate Changelog Patch
         shell: bash
         working-directory: ${{ inputs.tool }}
@@ -147,3 +159,4 @@ jobs:
           make_latest: true
           name: ${{ inputs.tool }} v${{ steps.version.outputs.numeric_version }}
           generate_release_notes: true
+          previous_tag: ${{ steps.previous_tag.outputs.tag }}
