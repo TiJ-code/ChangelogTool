@@ -27,7 +27,7 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <versioning-tool-api.version>2.1.2</versioning-tool-api.version>
+        <versioning-tool-api.version>2.1.3</versioning-tool-api.version>
     </properties>
 
 </project>
