@@ -30,13 +30,12 @@ Examples:
 ```bash
 ./VersioningTool config.xml
 ./VersioningTool config.xml --release
-./VersioningTool config.xml --bump major
 ./VersioningTool config.xml --bump minor
-./VersioningTool config.xml --bump patch
-./VersioningTool config.xml --phase alpha
+./VersioningTool config.xml --phase <phase-id>
 ./VersioningTool config.xml --phase next
+./VersioningTool config.xml --format file
 ./VersioningTool config.xml --string phase
-./VersioningTool config.xml --string numeric-version
+./VersioningTool config.xml --set beta 2.0.0 true
 ```
 
 Commands:
@@ -44,16 +43,20 @@ Commands:
 | Command | Behavior |
 | --- | --- |
 | *(none)* | Read and display the current version. |
-| `--release` | Clear snapshot state without changing the numeric version. |
-| `--bump major\|minor\|patch` | Increment a numeric component, mark the result as a snapshot, and enter the configured initial phase. |
-| `--phase PHASE` | Enter a configured phase. |
-| `--phase next` | Follow the current phase's configured `<next>` phase. |
-| `--format display\|file` | Render the current version using a configured formatter. |
-| `--string phase\|major\|minor\|patch\|snapshot` | Print one derived version component. |
-| `--set PHASE major.minor.patch [snapshot]` | Set the complete version state explicitly. |
-| `--force` | Allow a forced phase operation where supported. |
+| `--release` | Clear the snapshot marker without changing the phase or numeric version. |
+| `--bump major\|minor\|patch` | Increment a numeric component, keep the current phase, and mark the result as a snapshot. |
+| `--phase PHASE` | Enter a configured phase at `1.0.0-SNAPSHOT`. Requires `--force` unless `PHASE` is the current phase's `<next>`. |
+| `--phase next` | Enter the current phase's configured `<next>` phase at `1.0.0-SNAPSHOT`. |
+| `--format display\|file` | Print the current version rendered with the given format type. |
+| `--string phase\|major\|minor\|patch\|numeric-version\|snapshot` | Print one derived version component. |
+| `--set PHASE major.minor.patch [true\|false]` | Set the complete version state explicitly. The optional flag sets the snapshot marker. |
+| `--force` | Allow `--phase` to enter a phase that is not the configured next phase. |
 
 `--help` or `-h` prints command usage.
+
+Every write persists the phase, so the phase survives later reads. For example,
+`--phase next` writes `beta-1.0.0-SNAPSHOT` when the file format is
+`{#id}-{#numeric-version}[-{!#snapshot}]`.
 
 ## Configuration
 
@@ -61,44 +64,57 @@ The repository example configuration is `versioning-tool/versioning_config.xml`.
 VersioningTool reads configuration from the filesystem and does not fall back
 to a bundled classpath configuration.
 
-Version sources are declared with rules. A filename regular expression selects
-files and the version regular expression must contain one capture group:
+The configuration is a `<config version="1">` document validated against
+`versioning-tool-core/src/main/resources/config.xsd`.
+
+Version sources are declared in `<rules>`. A `<filename regex>` selects files
+and a `<version>` element locates the version, either with an XPath or a regex
+containing one capture group. Rules may name a `root` file when several files
+match; the root's value is used as the source. Every matching file is updated
+on write.
 
 ```xml
-<versioning>
-    <rule name="maven">
-        <filename regex=".*/?pom\.xml"/>
-        <version regex="&lt;version&gt;([^&lt;]+)&lt;/version&gt;"/>
+<rules>
+    <rule name="maven" root="pom.xml">
+        <filename regex="^pom\.xml$"/>
+        <version xpath="/project/version"/>
     </rule>
-</versioning>
+</rules>
 ```
 
-All matching sources must contain the same version. The tool fails before
-writing if a source cannot be parsed, no source is found, or versions disagree.
-
-Phases define display/file formatting and transitions:
+Phases define transitions and formats. `initialId` names the phase used when
+no phase prefix can be recognized in the source. Each phase has a `<next id>`
+(empty when terminal) and `display` and `file` formats:
 
 ```xml
-<phases initial="alpha">
-    <phase name="alpha">
-        <next>beta</next>
-        <formatter>alpha-{#numeric_version}{#snapshot}</formatter>
+<phases initialId="alpha">
+    <phase id="alpha">
+        <name>Alpha</name>
+        <next id="beta"/>
+        <formats>
+            <format type="display"><text>{#id} {#numeric-version}[ {!#snapshot}]</text></format>
+            <format type="file"><text>{#id}-{#numeric-version}[-{!#snapshot}]</text></format>
+        </formats>
     </phase>
-    <phase name="beta">
-        <next>release</next>
-        <formatter>beta-{#numeric_version}{#snapshot}</formatter>
-    </phase>
-    <phase name="release">
-        <next>alpha</next>
-        <formatter>{#numeric_version}{#snapshot}</formatter>
+    <phase id="beta">
+        <name>Beta</name>
+        <next/>
+        <formats>
+            <format type="display"><text>{#id} {#numeric-version}[ {!#snapshot}]</text></format>
+            <format type="file"><text>{#id}-{#numeric-version}[-{!#snapshot}]</text></format>
+        </formats>
     </phase>
 </phases>
 ```
 
-Supported formatter variables include `{#major}`, `{#minor}`, `{#patch}`,
-`{#numeric_version}`, `{#phase}`, `{#prefix}`, `{#suffix}`, and `{#snapshot}`.
-The numeric version and snapshot state are independent: bumps create snapshots,
-while `--release` clears the snapshot marker.
+Format variables: `{#id}` (phase id), `{#numeric-version}`, and `{#snapshot}`
+(`SNAPSHOT` when set). A `[...]` capture group is optional: it is emitted only
+when the variable marked with `!` inside it (for example `{!#snapshot}`) has a
+value. Otherwise the whole group, including its literal text, is omitted.
+
+When reading, the file value is matched exactly against each phase's `file`
+format, both with and without snapshot. If none matches, such as a plain
+`1.2.0` file, the value is treated as the `initialId` phase.
 
 ## Development
 
