@@ -28,8 +28,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class VersioningService implements VersioningOperations {
+    private static final Pattern NUMERIC_VERSION = Pattern.compile("(\\d+)\\.(\\d+)\\.(\\d+)");
+
     private final Path projectDirectory;
     private final VersioningConfig config;
 
@@ -53,19 +56,20 @@ public final class VersioningService implements VersioningOperations {
 
     @Override
     public void write(VersionState state) throws IOException, VersioningException {
+        String value = FormatRenderer.render(state, "file");
         boolean updated = false;
         for (VersioningRule rule : config.rules()) {
             for (Path file : matchingFiles(rule)) {
                 if (rule.useXPath()) {
-                    updated |= writeVersionWithXPath(rule, file, state.value());
+                    updated |= writeVersionWithXPath(rule, file, value);
                 } else {
                     String contents = Files.readString(file, StandardCharsets.UTF_8);
                     Matcher matcher = rule.versionRegex().matcher(contents);
                     if (!matcher.find() || matcher.groupCount() < 1) {
                         continue;
                     }
-                    String value = Matcher.quoteReplacement(state.value());
-                    String updatedContents = contents.substring(0, matcher.start(1)) + value
+                    String replacement = Matcher.quoteReplacement(value);
+                    String updatedContents = contents.substring(0, matcher.start(1)) + replacement
                             + contents.substring(matcher.end(1));
                     Files.writeString(file, updatedContents, StandardCharsets.UTF_8);
                     updated = true;
@@ -119,28 +123,29 @@ public final class VersioningService implements VersioningOperations {
     }
 
     private VersionState parseState(String value) throws VersioningException {
-        String normalized = value.trim();
-        boolean snapshot = normalized.endsWith("-SNAPSHOT");
-        if (snapshot) {
-            normalized = normalized.substring(0, normalized.length() - "-SNAPSHOT".length());
+        String trimmed = value.trim();
+        Matcher matcher = NUMERIC_VERSION.matcher(trimmed);
+        if (!matcher.find()) {
+            throw new VersioningException("Version must contain major.minor.patch: " + value);
         }
-        String[] parts = normalized.split("\\.");
-        if (parts.length != 3) {
-            throw new VersioningException("Version must have major.minor.patch: " + value);
-        }
+        NumericVersion numeric;
         try {
-            NumericVersion numeric = new NumericVersion(
-                    Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
-            for (PhaseModel phase : config.phases().values()) {
-                VersionState candidate = new VersionState(phase, numeric, snapshot);
-                if (FormatRenderer.render(candidate, "file").equals(value.trim())) {
-                    return candidate;
-                }
-            }
-            return new VersionState(config.getInitialPhase(), numeric, snapshot);
+            numeric = new NumericVersion(
+                    Integer.parseInt(matcher.group(1)),
+                    Integer.parseInt(matcher.group(2)),
+                    Integer.parseInt(matcher.group(3)));
         } catch (IllegalArgumentException e) {
             throw new VersioningException("Invalid numeric version: " + value);
         }
+        for (PhaseModel phase : config.phases().values()) {
+            for (boolean snapshot : new boolean[] {true, false}) {
+                VersionState candidate = new VersionState(phase, numeric, snapshot);
+                if (FormatRenderer.render(candidate, "file").equals(trimmed)) {
+                    return candidate;
+                }
+            }
+        }
+        return new VersionState(config.getInitialPhase(), numeric, trimmed.endsWith("-SNAPSHOT"));
     }
 
     private List<Path> matchingFiles(VersioningRule rule) throws IOException {
