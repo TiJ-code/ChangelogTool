@@ -30,56 +30,8 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
-      - name: Setup GraalVM
-        uses: actions/setup-java@v4
-        with:
-          distribution: graalvm
-          java-version: 25
-          cache: maven
-
-      - name: Download VersioningTool via GitHub API
-        shell: bash
-        run: |
-          REPO="TiJ-code/ChangelogTool"
-          API="https://api.github.com/repos/$REPO/releases?per_page=100"
-          TAG_PREFIX="versioning-tool/v"
-
-          AUTH_HEADER=()
-          if [ -n "${GITHUB_TOKEN:-}" ]; then
-            AUTH_HEADER=(-H "Authorization: Bearer $GITHUB_TOKEN")
-          fi
-
-          echo "Fetching the latest VersioningTool release"
-
-          JSON=$(curl -sSL "${AUTH_HEADER[@]}" "$API")
-          RELEASE=$(echo "$JSON" | jq -c --arg prefix "$TAG_PREFIX" \
-            '[.[] | select(.tag_name | startswith($prefix))] | sort_by(.published_at) | last')
-          ID=""
-          if [ -n "$RELEASE" ] && [ "$RELEASE" != "null" ]; then
-            ID=$(echo "$RELEASE" | jq -r '.assets[] | select(.name=="VersioningTool") | .id')
-          fi
-          mkdir -p "$RUNNER_TEMP/toolbox-binaries"
-          if [ -z "$ID" ] || [ "$ID" = "null" ]; then
-            echo "No previous VersioningTool release found; building it from the latest versioning-tool tag"
-            git fetch --tags --force origin
-            SOURCE_TAG=$(git tag --list 'versioning-tool/v*' --sort=-v:refname | head -n 1)
-            if [ -z "$SOURCE_TAG" ]; then
-              echo "No versioning-tool release tag found" >&2
-              exit 1
-            fi
-            SOURCE_DIR="$RUNNER_TEMP/versioning-tool-source"
-            git worktree add --detach "$SOURCE_DIR" "$SOURCE_TAG"
-            mvn -B -f "$SOURCE_DIR/pom.xml" \
-              -pl versioning-tool/versioning-tool-core -am clean package
-            cp "$SOURCE_DIR/versioning-tool/versioning-tool-core/target/VersioningTool" \
-              "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
-          else
-            curl -sSL "${AUTH_HEADER[@]}" \
-              -H "Accept: application/octet-stream" \
-              "https://api.github.com/repos/$REPO/releases/assets/$ID" \
-              -o "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
-          fi
-          chmod +x "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+      - name: Fetch tools
+        uses: ./.github/actions/fetch-tools
 
       - name: Bump
         working-directory: ${{ inputs.tool }}

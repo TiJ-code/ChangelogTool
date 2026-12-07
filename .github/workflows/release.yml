@@ -36,9 +36,12 @@ jobs:
           MODULE="${{ inputs.tool }}/${{ inputs.tool }}-core"
           mvn -B -pl "$MODULE" -am clean package
 
+      - name: Fetch tools
+        uses: ./.github/actions/fetch-tools
+
       - name: Collect native tools
+        shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/toolbox-binaries"
           if [ "${{ inputs.tool }}" = "changelog-tool" ]; then
             cp changelog-tool/changelog-tool-core/target/ChangelogTool \
               "$RUNNER_TEMP/toolbox-binaries/ChangelogTool"
@@ -46,47 +49,6 @@ jobs:
             cp versioning-tool/versioning-tool-core/target/VersioningTool \
               "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
           fi
-
-      - name: Download companion tool from its latest release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          REPO="TiJ-code/ChangelogTool"
-          API="https://api.github.com/repos/$REPO/releases?per_page=100"
-          if [ "${{ inputs.tool }}" = "changelog-tool" ]; then
-            COMPANION="VersioningTool"
-            TAG_PREFIX="versioning-tool/v"
-          else
-            COMPANION="ChangelogTool"
-            TAG_PREFIX="changelog-tool/v"
-          fi
-
-          AUTH_HEADER=()
-          if [ -n "${GITHUB_TOKEN:-}" ]; then
-            AUTH_HEADER=(-H "Authorization: Bearer $GITHUB_TOKEN")
-          fi
-
-          TAG=$(gh release list --repo "$REPO" --limit 100 --json tagName,publishedAt \
-            | jq -r --arg prefix "$TAG_PREFIX" \
-              '[.[] | select(.tagName | startswith($prefix))] | sort_by(.publishedAt) | last | .tagName')
-          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
-            echo "No previous $TAG_PREFIX release found; building $COMPANION from this checkout"
-            MODULE="$([ "$COMPANION" = "VersioningTool" ] && echo versioning-tool/versioning-tool-core || echo changelog-tool/changelog-tool-core)"
-            mvn -B -pl "$MODULE" -am clean package
-            SOURCE="$([ "$COMPANION" = "VersioningTool" ] && echo versioning-tool/versioning-tool-core/target/VersioningTool || echo changelog-tool/changelog-tool-core/target/ChangelogTool)"
-            cp "$SOURCE" "$RUNNER_TEMP/toolbox-binaries/$COMPANION"
-            exit 0
-          fi
-
-          gh release download "$TAG" --repo "$REPO" \
-            --pattern "$COMPANION" --dir "$RUNNER_TEMP/toolbox-binaries"
-
-      - name: Make tools executable
-        shell: bash
-        run: |
-          chmod +x "$RUNNER_TEMP/toolbox-binaries/VersioningTool"
-          chmod +x "$RUNNER_TEMP/toolbox-binaries/ChangelogTool"
 
       - name: Release Version Bump
         shell: bash
