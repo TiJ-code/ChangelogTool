@@ -1,7 +1,11 @@
 package tij.changelogs.config.model;
 
-public record ArchiveConfig(String hierarchy) {
-    public static final ArchiveConfig DEFAULT = new ArchiveConfig("");
+public record ArchiveConfig(String hierarchy, boolean appendNumericVersionDirectory) {
+    public static final ArchiveConfig DEFAULT = new ArchiveConfig("", true);
+
+    public ArchiveConfig(String hierarchy) {
+        this(hierarchy, true);
+    }
 
     public ArchiveConfig {
         if (hierarchy == null || hierarchy.isBlank()) {
@@ -19,7 +23,7 @@ public record ArchiveConfig(String hierarchy) {
                     }
                     default -> throw new IllegalArgumentException(
                             "Unsupported archive hierarchy component: " + component
-                                    + ". Expected phase, major, minor, or patch");
+                                    + ". Expected phase, major, minor, patch, or numeric-version");
                 }
             }
         }

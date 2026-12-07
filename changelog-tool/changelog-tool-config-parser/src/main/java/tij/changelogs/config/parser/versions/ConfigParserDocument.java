@@ -100,6 +100,10 @@ public final class ConfigParserDocument {
             return ArchiveConfig.DEFAULT;
         }
 
+        String appendVersionAttribute = archive.getAttribute("append-numeric-version-directory").trim();
+        boolean appendNumericVersionDirectory = appendVersionAttribute.isEmpty()
+                || parseBooleanAttribute(appendVersionAttribute, "append-numeric-version-directory");
+
         String hierarchy = archive.getAttribute("hierarchy").trim();
         if (hierarchy.isEmpty()) {
             Element hierarchyElement = getFirst(archive, "hierarchy");
@@ -117,11 +121,20 @@ public final class ConfigParserDocument {
                 }
             }
         }
-        if (hierarchy.isEmpty()) {
-            return ArchiveConfig.DEFAULT;
-        }
+        return new ArchiveConfig(hierarchy, appendNumericVersionDirectory);
+    }
 
-        return new ArchiveConfig(hierarchy);
+    private static boolean parseBooleanAttribute(String value, String name) {
+        if ("true".equalsIgnoreCase(value)) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(value)) {
+            return false;
+        }
+        throw new IllegalArgumentException(
+                "Invalid boolean value for archive attribute '" + name + "': " + value
+                        + ". Expected true or false"
+        );
     }
 
     private static Map<String, String> parseCategories(Element root) {

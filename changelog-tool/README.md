@@ -2,21 +2,6 @@
 
 ChangelogTool is the changelog executable in the toolbox. It collects XML
 patches, builds cumulative changelogs, renders Markdown, and archives releases.
-Version changes are performed by the companion VersioningTool.
-
-The project is configuration-driven. Project-specific details such as version files, version formats, phases, components, categories, topics, and breaking-change levels belong in the XML configuration rather than in Java code.
-
-## Versioning policy
-
-The project follows the [Semantic Versioning 2.0.0](https://semver.org/) standard for stable releases, starting with `1.0.0`.
-
-For versions at or above `1.0.0`:
-
-- A major version indicates incompatible or breaking changes.
-- A minor version adds backward-compatible functionality.
-- A patch version contains backward-compatible fixes.
-
-Before `1.0.0`, the public API and behavior are not considered stable. Breaking changes may occur in minor increments, and compatibility with earlier pre-`1.0.0` versions is not guaranteed. Reaching `1.0.0` establishes the first stable compatibility baseline.
 
 ## Requirements
 
@@ -32,10 +17,8 @@ The repository is configured for Java 25 in the root `pom.xml`. The release work
 | --- | --- |
 | `changelog-tool-config-parser` | Loads and validates versioned XML configuration files. |
 | `changelog-tool-xml-model` | Shared XML changelog model: patches, topics, components, categories, breaking changes, and entries. |
-| `versioning-tool/versioning-tool-api` | Versioning contracts and immutable version models used by the toolbox. |
 | `changelog-tool/changelog-tool-patches` | Parses patch files and combines them into `changelogs/cumulated/cumulated.xml`. |
 | `changelog-tool/changelog-tool-markdown` | Converts the cumulative XML changelog into Markdown and publishes `changelogs/CHANGELOG.md`. |
-| `versioning-tool/versioning-tool-core` | VersioningTool implementation and executable. |
 | `changelog-tool/changelog-tool-archiver` | Moves the generated XML and Markdown changelogs into version- and phase-aware archive directories. |
 
 
@@ -69,159 +52,12 @@ A configuration contains these main sections:
 The path options are optional. If omitted, the defaults shown above are used.
 Relative paths are resolved from the process working directory.
 
-### Version sources
+### Phase formatters
 
-Version sources identify files and the text to replace. The rules are generic; there is no Maven-specific Java implementation.
-
-```xml
-<versioning>
-    <rule name="maven">
-        <filename regex=".*/?pom\.xml"/>
-        <version regex="&lt;version&gt;([^&lt;]+)&lt;/version&gt;"/>
-    </rule>
-</versioning>
-```
-
-The filename regex decides which files are sources. The version regex must contain one capture group containing the version value. Multiple matching sources must contain the same version.
-
-### Phases and formatters
-
-Phases define how versions are represented and how phase transitions work:
-
-```xml
-<phases initial="alpha">
-    <phase name="alpha">
-        <next>beta</next>
-        <formatter>alpha-{#numeric_version}{#snapshot}</formatter>
-    </phase>
-    <phase name="beta">
-        <next>release</next>
-        <formatter>beta-{#numeric_version}{#snapshot}</formatter>
-    </phase>
-    <phase name="release">
-        <next>alpha</next>
-        <formatter>{#numeric_version}{#snapshot}</formatter>
-    </phase>
-</phases>
-```
-
-The `initial` phase is the development channel entered after a numeric increment. `SNAPSHOT` is separate: it is the unreleased state within that channel, represented by `{#snapshot}`. The repository's own configuration uses only a `release` channel; projects can define additional channels such as `prealpha`, `alpha`, `beta`, and `ea` in their own configuration.
-
-For example, the configuration above produces this lifecycle:
-
-```text
-alpha-0.1.0-SNAPSHOT
-    --release
-alpha-0.1.0
-    --bump patch
-alpha-0.1.1-SNAPSHOT
-    --release
-alpha-0.1.1
-    --phase next
-beta-1.0.0-SNAPSHOT
-```
-
-The numeric operation and snapshot state are separate internally. Numeric increments always create a snapshot, while `--release` clears the snapshot state without changing the numeric version. A phase-entry event can reset the numeric version when promoting from one development channel to another.
-
-The phase definitions are still ordinary configuration:
-
-```xml
-<phases initial="alpha">
-    <phase name="alpha">
-        <next>release</next>
-        <formatter>{#numeric_version}-alpha</formatter>
-    </phase>
-    <phase name="release">
-        <next>alpha</next>
-        <formatter>{#numeric_version}</formatter>
-    </phase>
-</phases>
-```
-
-Supported formatter variables include:
-
-```text
-{#major}
-{#minor}
-{#patch}
-{#numeric_version}
-{#phase}
-{#prefix}
-{#suffix}
-{#snapshot}
-```
-
-Phase names are configuration data. The Java implementation does not contain special cases for names such as `alpha`, `release`, or `SNAPSHOT`.
-
-#### Development channels and snapshot state
-
-A phase represents a development channel. Snapshot state is separate and means that the current version is still being developed. This allows a project to develop many numeric versions within one channel:
-
-```text
-alpha-1.1.0-SNAPSHOT
-    --release
-alpha-1.1.0
-    --bump patch
-alpha-1.1.1-SNAPSHOT
-    --release
-alpha-1.1.1
-    --bump minor
-alpha-1.2.0-SNAPSHOT
-```
-
-The corresponding project configuration can be:
-
-```xml
-<phases initial="alpha">
-    <phase name="prealpha">
-        <next>alpha</next>
-        <formatter>prealpha-{#numeric_version}{#snapshot}</formatter>
-    </phase>
-
-    <phase name="alpha">
-        <next>beta</next>
-        <formatter>alpha-{#numeric_version}{#snapshot}</formatter>
-    </phase>
-
-    <phase name="beta">
-        <next>ea</next>
-        <formatter>beta-{#numeric_version}{#snapshot}</formatter>
-        <events>
-            <event on="phase_entered">
-                <major>1</major>
-                <minor>0</minor>
-                <patch>0</patch>
-            </event>
-        </events>
-    </phase>
-
-    <phase name="ea">
-        <next>release</next>
-        <formatter>ea-{#numeric_version}{#snapshot}</formatter>
-    </phase>
-
-    <phase name="release">
-        <next>prealpha</next>
-        <formatter>{#numeric_version}{#snapshot}</formatter>
-    </phase>
-</phases>
-```
-
-The promotion workflow is then:
-
-```text
-alpha-1.28.2
-    --phase next
-beta-1.0.0-SNAPSHOT
-    --release
-beta-1.0.0
-    --bump patch
-beta-1.0.1-SNAPSHOT
-```
-
-The `<event on="phase_entered">` values reset the numeric version when entering a new channel. Without such an event, the numeric version is preserved during the phase transition.
-
-The repository's own `config_changelog_tool.xml` intentionally uses only a generic `release` phase. Projects using this tool can define their own development channels in their own configuration file.
+The archiver uses the configured phase formatter to identify the phase and
+numeric version represented by generated changelog filenames. Phase
+configuration is only needed when archiving; ChangelogTool does not update
+version sources or perform version bumps.
 
 ### Components and topics
 
@@ -289,49 +125,10 @@ Available component references and category names must exist in the configuratio
 The patch template is available at
 [patch.template.xml](changelog-tool-patches/src/main/resources/patch.template.xml).
 
-## Tools
+## ChangelogTool
 
-Maven builds two native tools:
-
-```text
-ChangelogTool
-VersioningTool
-```
-
-The tools are also available as module applications during development.
-
-### 1. VersioningTool
-
-The versioning tool reads all configured version sources, verifies that they agree, calculates a new immutable version, creates a complete change set, and only then applies the file changes.
-
-Usage:
-
-```bash
-./VersioningTool.tool <config> --release
-./VersioningTool.tool <config> --bump major
-./VersioningTool.tool <config> --bump minor
-./VersioningTool.tool <config> --bump patch
-./VersioningTool.tool <config> --phase <phase-name>
-./VersioningTool.tool <config> --phase next
-./VersioningTool.tool <config> --string phase
-```
-
-Examples:
-
-```bash
-CONFIG=changelog_config.xml
-
-./VersioningTool.tool "$CONFIG" --release
-./VersioningTool "$CONFIG" --bump patch
-./VersioningTool.tool "$CONFIG" --phase next
-./VersioningTool.tool "$CONFIG" --phase alpha
-```
-
-`--release` clears the snapshot state without changing the numeric version. `--bump` changes the numeric version, marks it as a snapshot, and enters the configured initial phase. `--phase` sets a configured development channel explicitly. `--phase next` follows the current channel's configured `<next>` value. `--string` prints one derived component (`phase`, `major`, `minor`, `patch`, or `snapshot`).
-
-The tool fails before writing anything if no source is found, a source cannot be parsed, or matching sources contain different versions.
-
-### 2. ChangelogTool
+The ChangelogTool executable is also available as a module application during
+development.
 
 The `--cumulate` command reads all XML files in the configured patch directory, validates their component/category references, combines their contents, and writes `cumulated.xml` in the configured cumulative directory. By default, these paths are:
 
@@ -373,16 +170,16 @@ changelogs/cumulated/<version>_cumulated.md
 changelogs/CHANGELOG.md
 ```
 
-The version is currently read from the root `pom.xml`. Usage:
+Supply the numeric version when generating Markdown:
 
 ```bash
-./ChangelogTool.tool --markdown <config>
+./ChangelogTool --markdown <config> --numeric-version=major.minor.patch [--phase=name]
 ```
 
 Example:
 
 ```bash
-./ChangelogTool --markdown changelog_config.xml
+./ChangelogTool --markdown changelog_config.xml --numeric-version=1.0.1
 ```
 
 Topics with content are rendered as sections. A topic named `default` is rendered without a topic heading; other topics are rendered as headings.
@@ -392,11 +189,12 @@ Topics with content are rendered as sections. A topic named `default` is rendere
 The archive tool requires the configuration because it uses the configured formatter to determine the version and phase from the generated filename.
 
 Archive hierarchy is optional. Configure a comma-separated sequence of
-versioning components in the root configuration:
+version components in the root configuration:
 
 ```xml
 <config version="1">
-    <archive hierarchy="phase,major,patch,minor"/>
+    <archive hierarchy="phase,major,patch,minor"
+             append-numeric-version-directory="false"/>
     ...
 </config>
 ```
@@ -417,13 +215,28 @@ changelogs/archive/
                     1.2.3_cumulated.md
 ```
 
-The available symbols are `phase`, `major`, `minor`, `patch`, and `snapshot`;
-they may be used in any order and repeated values are ignored.
+The hierarchy accepts these values:
+
+| Value | Directory component |
+| --- | --- |
+| `phase` | The release phase, such as `release` or `beta` |
+| `major` | The major version number |
+| `minor` | The minor version number |
+| `patch` | The patch version number |
+| `numeric-version` | The full numeric version, such as `1.2.3` |
+
+Values may be used in any order. Repeated values are allowed. By default, the
+archiver appends the full numeric version as a final directory after the
+configured hierarchy (and uses it as the directory when the hierarchy is
+empty), preserving the existing behavior. Set
+`append-numeric-version-directory="false"` to disable that extra directory.
+Use `"true"` to enable it explicitly. When disabled, use `numeric-version` in
+the hierarchy if you still want a full-version directory.
 
 Usage:
 
 ```bash
-./ChangelogTool.tool --archive <config>
+./ChangelogTool --archive <config> --numeric-version=major.minor.patch [--phase=name]
 ```
 
 For one or zero configured phases, files are archived directly by version:
@@ -451,38 +264,21 @@ changelogs/archive/
 
 The archiver requires exactly one XML and one Markdown file in `changelogs/cumulated`. It refuses to archive a multi-phase version if its phase cannot be identified.
 
-## Complete local workflow
-
-From a clean project checkout, the normal workflow is:
+## Local workflow
 
 ```bash
 CONFIG=changelog_config.xml
 
 # 1. Add one or more files to changelogs/patches/
 
-# 2. Update version files
-./VersioningTool.tool "$CONFIG" --bump patch
-
-# 3. Cumulate and remove processed patch files
+# 2. Cumulate and remove processed patch files
 ./ChangelogTool --cumulate "$CONFIG"
 
-# 4. Render and publish the Markdown changelog
+# 3. Render and publish the Markdown changelog
 ./ChangelogTool --markdown "$CONFIG" --numeric-version=1.0.1
 
-# 5. Move XML and Markdown into the archive
+# 4. Move XML and Markdown into the archive
 ./ChangelogTool --archive "$CONFIG" --numeric-version=1.0.1
-```
-
-To release the current snapshot without changing its numeric version:
-
-```bash
-./VersioningTool.tool "$CONFIG" --release
-```
-
-For a custom phase transition, use:
-
-```bash
-./VersioningTool.tool "$CONFIG" --phase next
 ```
 
 ## Building
@@ -493,9 +289,8 @@ Build all modules and native tools with:
 mvn clean package
 ```
 
-The native executables are produced under `changelog-tool/changelog-tool-core/target` and
-`versioning-tool`. The release workflow copies both to the
-repository root before publishing.
+The native executable is produced under
+`changelog-tool/changelog-tool-core/target`.
 
 Run tests with:
 
@@ -511,42 +306,23 @@ The GitHub Actions workflow is [`.github/workflows/release.yml`](../.github/work
 2. Installs GraalVM Java 25.
 3. Builds the JARs and native tools.
 4. Copies and makes the tools executable.
-5. Updates the project version.
+5. Determines the release version.
 6. Generates and renders the changelog.
 7. Archives the generated changelog.
 8. Commits the release changes and creates a `releases/<version>` tag.
 9. Publishes a GitHub release using `changelogs/CHANGELOG.md` as its body.
 
-The workflow uses the same lifecycle commands documented above. The configuration path must point to the repository configuration file:
+The configuration path must point to the repository configuration file:
 
 ```text
 changelog_config.xml
 ```
 
-The release workflow invokes `VersioningTool` for version changes and
-`ChangelogTool` with `--cumulate`, `--markdown`, and `--archive`.
-
-## Prepare-next-phase workflow
-
-The GitHub Actions workflow [`.github/workflows/commit.yml`](../.github/workflows/commit.yml) prepares the next development version manually. It accepts `patch`, `minor`, or `major`, downloads the latest versioning tool, and runs the equivalent of:
-
-```bash
-CONFIG=changelog_config.xml
-./VersioningTool.tool "$CONFIG" --bump patch
-```
-
-The bump operation already marks the new version as a snapshot, so no separate suffix or snapshot command is needed. For the repository's single `release` channel, the workflow produces:
-
-```text
-1.0.0
-    --bump patch
-1.0.1-SNAPSHOT
-```
+The release workflow invokes `ChangelogTool` with `--cumulate`, `--markdown`,
+and `--archive`.
 
 ## Development notes
 
-- Keep project-specific version behavior in `config.v1.xsd`-validated configuration.
-- Keep shared version values in `versioning-api` rather than coupling other modules to the versioning CLI.
-- Add new version source formats through configuration where possible.
+- Keep project-specific changelog behavior in `config.v1.xsd`-validated configuration.
 - Treat `changelogs/cumulated` as a working directory and `changelogs/archive` as the historical output.
 - Patch files are intentionally short-lived in the current cumulation workflow because successful processing deletes them.

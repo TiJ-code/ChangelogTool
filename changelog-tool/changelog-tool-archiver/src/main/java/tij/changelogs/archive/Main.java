@@ -99,12 +99,16 @@ public final class Main {
         Path directory = archiveRoot;
         String hierarchy = archiveConfig.hierarchy();
         if (hierarchy.isBlank()) {
-            return directory.resolve(safePathPart(state.numericVersion()));
+            return archiveConfig.appendNumericVersionDirectory()
+                    ? directory.resolve(safePathPart(state.numericVersion()))
+                    : directory;
         }
         for (String component : hierarchy.split(",")) {
             directory = directory.resolve(safePathPart(state.component(component.trim())));
         }
-        return directory.resolve(safePathPart(state.numericVersion()));
+        return archiveConfig.appendNumericVersionDirectory()
+                ? directory.resolve(safePathPart(state.numericVersion()))
+                : directory;
     }
 
     private static File[] findCumulatedFiles(Config config) {

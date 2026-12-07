@@ -14,7 +14,10 @@
 
 <!-- Archiving -->
 <!ELEMENT archive EMPTY>
-<!ATTLIST archive hierarchy (major | major-minor) #IMPLIED>
+<!ATTLIST archive
+        hierarchy CDATA #IMPLIED
+        append-numeric-version-directory (true | false) #IMPLIED
+>
 
 <!-- Versioning -->
 <!ELEMENT versioning (rule+, phases)>

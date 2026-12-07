@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="archive">
+            <category name="fixes">
+                <entry>automatically appended numeric-version directory with the optional `append-numeric-version-directory` attribute. It defaults to true, so existing applications behave as before.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
