@@ -6,7 +6,7 @@
         <option name="path.dir.archive" value="changelogs/archive"/>
         <option name="path.changelog" value="changelogs/CHANGELOG.md"/>
     </options>
-    <archive hierarchy="major"/>
+    <archive hierarchy="major,numeric-version" append-numeric-version-directory="false"/>
     <categories>
         <category name="additions">added</category>
         <category name="refactorings">refactored</category>
