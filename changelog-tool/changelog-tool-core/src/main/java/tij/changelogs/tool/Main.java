@@ -1,5 +1,9 @@
 package tij.changelogs.tool;
 
+import tij.changelogs.config.Config;
+import tij.changelogs.config.ConfigSystem;
+
+import java.nio.file.Path;
 import java.util.Arrays;
 
 public final class Main {
@@ -16,9 +20,30 @@ public final class Main {
             case "--cumulate" -> tij.changelogs.patches.Main.main(commandArgs);
             case "--markdown" -> tij.changelogs.markdown.Main.main(commandArgs);
             case "--archive" -> tij.changelogs.archive.Main.main(commandArgs);
+            case "--path" -> printPaths(commandArgs);
             case "--help", "-h" -> System.out.println(usage());
             default -> throw new IllegalArgumentException("Unknown command: " + command + "\n" + usage());
         }
+    }
+
+    private static void printPaths(String[] args) {
+        if (args.length != 2) {
+            throw new IllegalArgumentException("--path requires a path key and configuration file path");
+        }
+
+        Config config = ConfigSystem.load(Path.of(args[1]));
+        var paths = config.paths();
+        Path path = switch (args[0]) {
+            case "dir.patches" -> paths.patchesDir();
+            case "dir.patches.cumulated" -> paths.cumulatedDir();
+            case "dir.archive" -> paths.archiveDir();
+            case "changelog" -> paths.changelogFile();
+            default -> throw new IllegalArgumentException(
+                    "Unknown path key: " + args[0]
+                            + "\nSupported keys: dir.patches, dir.patches.cumulated, dir.archive, changelog"
+            );
+        };
+        System.out.println(path);
     }
 
     private static String usage() {
@@ -26,6 +51,8 @@ public final class Main {
                 + "Commands:\n"
                 + "  --cumulate  Build the cumulative changelog XML\n"
                 + "  --markdown  Build Markdown using the supplied version\n"
-                + "  --archive   Archive using the supplied version\n";
+                + "  --archive   Archive using the supplied version\n"
+                + "  --path      Print one configured path: --path <key> <config.xml>\n"
+                + "              Keys: dir.patches, dir.patches.cumulated, dir.archive, changelog\n";
     }
 }
