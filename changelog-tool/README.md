@@ -347,6 +347,14 @@ The unified changelog executable dispatches the three changelog operations:
 ./ChangelogTool.tool --archive <config>
 ```
 
+Use `--path <key> <config>` to print one effective configured path (including
+defaults), which scripts can consume without duplicating it. Supported keys are
+`dir.patches`, `dir.patches.cumulated`, `dir.archive`, and `changelog`:
+
+```bash
+./ChangelogTool --path dir.patches changelog_config.xml
+```
+
 Example:
 
 ```bash
